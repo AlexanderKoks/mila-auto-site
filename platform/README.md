@@ -61,6 +61,7 @@ so only two accounts are needed: Supabase and Vercel. In production, photos can 
 
 **1. Supabase (Free)** → New project (region US East). Save the database password.
 - `DATABASE_URL`: **Connect** button → *Transaction pooler* → URI (port 6543), put the password in.
+- Integrations → Data API → turn **Enable Data API** off: the site does not use it.
 - Storage → New bucket `media` (private).
 - Storage → Settings → S3: enable it, **New access key**. The endpoint and region are there too.
   - `S3_BUCKET=media`
@@ -171,6 +172,7 @@ the database is plain Postgres, files are any S3. The code does not change, only
 - Standard interfaces only: Postgres through Payload, files through the S3 API. No Vercel KV/Blob/Edge Config and no Supabase Auth/Realtime.
 - Pages read data only through `src/lib/data/*`.
 - The database schema changes only by migration: `npm run migrate:create <name>`.
+- Every table has row level security on and no policies: Supabase's own Data API (`/rest/v1`) stays closed, the site connects as the table owner and is not affected. A migration that creates a table must also contain `ALTER TABLE "<name>" ENABLE ROW LEVEL SECURITY;` (checked by `tests/int/db-access.int.spec.ts`).
 - Secrets only in the host's environment variables; `.env` is never committed.
 
 ## Known limits of the pilot

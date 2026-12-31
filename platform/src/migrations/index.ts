@@ -12,6 +12,7 @@ import * as migration_20261222_191640_ebay_category from './20261222_191640_ebay
 import * as migration_20261225_000019_parts_ebay_listing from './20261225_000019_parts_ebay_listing';
 import * as migration_20261226_015850_ebay_accounts from './20261226_015850_ebay_accounts';
 import * as migration_20261226_055921_rename_mila_auto from './20261226_055921_rename_mila_auto';
+import * as migration_20261231_190744_close_data_api from './20261231_190744_close_data_api';
 
 export const migrations = [
   {
@@ -82,6 +83,11 @@ export const migrations = [
   {
     up: migration_20261226_055921_rename_mila_auto.up,
     down: migration_20261226_055921_rename_mila_auto.down,
-    name: '20261226_055921_rename_mila_auto'
+    name: '20261226_055921_rename_mila_auto',
+  },
+  {
+    up: migration_20261231_190744_close_data_api.up,
+    down: migration_20261231_190744_close_data_api.down,
+    name: '20261231_190744_close_data_api'
   },
 ];
