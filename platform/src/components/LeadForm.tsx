@@ -1,14 +1,16 @@
 'use client'
 
+import Link from 'next/link'
 import { useActionState } from 'react'
 import { submitLead, type FormState } from '@/app/(frontend)/[locale]/actions'
-import type { Locale } from '@/i18n/config'
+import { localePath, type Locale } from '@/i18n/config'
 import type { FormDict } from '@/i18n/dictionaries'
 import { Field, Honeypot } from './FormBits'
+import { Turnstile } from './Turnstile'
 
 type Extra = { vin: string; vinHint: string; msgDefault: string }
 
-export function LeadForm({ locale, partId, t, extra }: { locale: Locale; partId: number; t: FormDict; extra?: Extra }) {
+export function LeadForm({ locale, partId, t, extra, siteKey }: { locale: Locale; partId: number; t: FormDict; extra?: Extra; siteKey?: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(submitLead, {})
   if (state.ok) return <p className="ok">{state.message}</p>
   return (
@@ -35,6 +37,10 @@ export function LeadForm({ locale, partId, t, extra }: { locale: Locale; partId:
       <label className="check">
         <input type="checkbox" name="smsConsent" /> {t.form.consent}
       </label>
+      <p className="small">
+        <Link href={localePath(locale, '/privacy')}>{t.form.privacy}</Link>
+      </p>
+      {siteKey && <Turnstile siteKey={siteKey} locale={locale} attempt={state} />}
       {state.message && <p className="err">{state.message}</p>}
       <button className="btn btn-red" type="submit" disabled={pending}>
         {t.lead.submit}

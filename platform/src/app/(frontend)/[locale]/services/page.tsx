@@ -9,6 +9,7 @@ import { CallButton } from '@/components/CallButton'
 import { Header } from '@/components/Header'
 import { Crumbs } from '@/components/Crumbs'
 import { serviceTime } from '@/components/ServiceCard'
+import { confirmed } from '@/lib/live'
 
 const CATS = ['maintenance', 'repair', 'body'] as const
 type Cat = (typeof CATS)[number]
@@ -48,7 +49,7 @@ export default async function ServicesPage({ params, searchParams }: P) {
                 <p className="lead">{d.lead}</p>
               </div>
               <ul className="badges">
-                {d.badges.map((b, i) => (
+                {d.badges.filter((b) => confirmed(b)).map((b, i) => (
                   <li key={b}>
                     <span>{b}</span>
                     {i === 2 && <em>{d.placeholder}</em>}
@@ -77,6 +78,7 @@ export default async function ServicesPage({ params, searchParams }: P) {
                   const i = all.indexOf(s)
                   const href = localePath(locale, `/services/${s.slug}`)
                   const priced = s.priceFrom != null
+                  const time = serviceTime(s, t.services.minutes, d.afterInspection)
                   return (
                     <li key={s.id}>
                       <span className="num">{String(i + 1).padStart(2, '0')}</span>
@@ -99,8 +101,12 @@ export default async function ServicesPage({ params, searchParams }: P) {
                         )}
                       </div>
                       <div className="time">
-                        <b>{d.time}</b>
-                        <span>{serviceTime(s, t.services.minutes, d.afterInspection)}</span>
+                        {time && (
+                          <>
+                            <b>{d.time}</b>
+                            <span>{time}</span>
+                          </>
+                        )}
                       </div>
                       <div className="buy">
                         <span className={priced ? 'price' : 'price q'}>{priced ? `${t.services.from} $${s.priceFrom}` : t.services.quote}</span>
@@ -129,7 +135,7 @@ export default async function ServicesPage({ params, searchParams }: P) {
             <div className="kicker">{d.pricesKicker}</div>
             <h2>{d.pricesTitle}</h2>
             <div className="grid g3">
-              {d.prices.map((p, i) => (
+              {d.prices.filter((p) => confirmed(p.d)).map((p, i) => (
                 <div key={p.t} className="card">
                   <span className="num">{String(i + 1).padStart(2, '0')}</span>
                   <h3>{p.t}</h3>

@@ -8,6 +8,8 @@ import { getPartBySku, relatedParts } from '@/lib/data/parts'
 import { getSettings, getContacts } from '@/lib/data/settings'
 import { mediaUrl } from '@/lib/media'
 import { env } from '@/lib/env'
+import { confirmed, isLive } from '@/lib/live'
+import { turnstileSiteKey } from '@/lib/security'
 import { stripLinks } from '@/lib/strip-links'
 import type { Media } from '@/payload-types'
 import { Header } from '@/components/Header'
@@ -74,11 +76,11 @@ export default async function PartPage({ params }: P) {
             <div className="pd-info">
               <div className="pd-tags">
                 <span className="kicker">{partTag(p, locale)}</span>
-                {qty > 0 && <span className="stock">{d.inStock(qty)}</span>}
+                {qty > 0 && <span className="stock">{isLive ? d.inStock(qty).replace(/[[\]]/g, '') : d.inStock(qty)}</span>}
               </div>
               <h1 className="part-title">{p.title}</h1>
               <p className="pd-ref">{[p.oemNumber && `OEM ${p.oemNumber}`, `SKU ${p.sku}`].filter(Boolean).join(' · ')}</p>
-              <p className="price-lg">{p.price != null ? `$${p.price}` : '$[XX]'}</p>
+              <p className="price-lg">{p.price != null ? `$${p.price}` : isLive ? t.services.quote : '$[XX]'}</p>
               {p.description && <p className="pd-desc">{p.description}</p>}
               <div className="btn-row">
                 <a className="btn btn-red" href="#ask">
@@ -100,14 +102,18 @@ export default async function PartPage({ params }: P) {
                     <span>{pickup}</span>
                   </li>
                 )}
-                <li>
-                  <span>{d.shipping}</span>
-                  <span>{d.shippingVal}</span>
-                </li>
-                <li>
-                  <span>{d.returns}</span>
-                  <span>{d.returnsVal}</span>
-                </li>
+                {confirmed(d.shippingVal) && (
+                  <li>
+                    <span>{d.shipping}</span>
+                    <span>{d.shippingVal}</span>
+                  </li>
+                )}
+                {confirmed(d.returnsVal) && (
+                  <li>
+                    <span>{d.returns}</span>
+                    <span>{d.returnsVal}</span>
+                  </li>
+                )}
               </ul>
             </div>
           </div>
@@ -164,7 +170,7 @@ export default async function PartPage({ params }: P) {
                 </div>
               </div>
             </div>
-            <LeadForm locale={locale} partId={p.id} t={formDict(t)} extra={{ vin: d.vin, vinHint: d.vinHint, msgDefault: d.msgDefault }} />
+            <LeadForm locale={locale} partId={p.id} t={formDict(t)} extra={{ vin: d.vin, vinHint: d.vinHint, msgDefault: d.msgDefault }} siteKey={turnstileSiteKey} />
           </div>
         </section>
 

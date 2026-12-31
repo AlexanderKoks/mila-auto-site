@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { localePath, type Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/dictionaries'
+import { isLive } from '@/lib/live'
 import { getPartsDict } from '@/i18n/parts'
 import { getPartFacets, searchParts, type PartSort } from '@/lib/data/parts'
 import { PART_CATEGORIES } from '@/collections/Parts'
@@ -84,7 +85,7 @@ export default async function PartsPage({ params, searchParams }: P) {
                 <h1>{t.parts.title}</h1>
                 <p className="lead">{d.lead}</p>
               </div>
-              <span className="more-link">{d.ebayStore} ↗</span>
+              {!isLive && <span className="more-link">{d.ebayStore} ↗</span>}
             </div>
             <form method="get" action={base} role="search">
               <AutoSubmit />

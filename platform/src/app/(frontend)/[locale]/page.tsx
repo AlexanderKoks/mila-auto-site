@@ -13,6 +13,7 @@ import { PartCard } from '@/components/PartCard'
 import { ServiceCard } from '@/components/ServiceCard'
 import { MapEmbed } from '@/components/MapEmbed'
 import { mediaUrl } from '@/lib/media'
+import { isLive } from '@/lib/live'
 import type { Media } from '@/payload-types'
 
 export default async function Home({ params }: { params: Promise<{ locale: Locale }> }) {
@@ -59,15 +60,17 @@ export default async function Home({ params }: { params: Promise<{ locale: Local
           </div>
         </section>
 
-        <div className="stats wrap">
-          {h.stats.map((x) => (
-            <div key={x.v}>
-              <b>{x.v}</b>
-              <span>{x.l}</span>
-              {h.statsPlaceholder && <small>{h.placeholder}</small>}
-            </div>
-          ))}
-        </div>
+        {h.stats.length > 0 && (
+          <div className="stats wrap">
+            {h.stats.map((x) => (
+              <div key={x.v}>
+                <b>{x.v}</b>
+                <span>{x.l}</span>
+                {h.statsPlaceholder && <small>{h.placeholder}</small>}
+              </div>
+            ))}
+          </div>
+        )}
 
         <section>
           <div className="wrap">
@@ -91,10 +94,10 @@ export default async function Home({ params }: { params: Promise<{ locale: Local
         </section>
 
         <section className="alt">
-          <div className="wrap split">
+          <div className={shop?.url || !isLive ? 'wrap split' : 'wrap'}>
             {shop?.url ? (
               <img className="shop-photo" src={mediaUrl(shop, 'hero') ?? shop.url} alt={shop.alt || h.shopPhoto} width={shop.width ?? 800} height={shop.height ?? 1000} loading="lazy" />
-            ) : (
+            ) : isLive ? null : (
               <div className="photo-slot" role="img" aria-label={h.shopPhoto}>
                 <span>{h.shopPhoto}</span>
               </div>
@@ -142,29 +145,33 @@ export default async function Home({ params }: { params: Promise<{ locale: Local
           </div>
         </section>
 
-        <section className="alt">
-          <div className="wrap">
-            <div className="sec-head">
-              <div>
-                <div className="kicker">{h.reviewsKicker}</div>
-                <h2>{h.reviewsTitle}</h2>
+        {h.reviewCards.length > 0 && (
+          <section className="alt">
+            <div className="wrap">
+              <div className="sec-head">
+                <div>
+                  <div className="kicker">{h.reviewsKicker}</div>
+                  <h2>{h.reviewsTitle}</h2>
+                </div>
+                {h.reviewsScore && (
+                  <div className="score">
+                    <b>{h.reviewsScore}</b>
+                    {!isLive && <span className="more">{h.readGoogle} ↗</span>}
+                  </div>
+                )}
               </div>
-              <div className="score">
-                <b>{h.reviewsScore}</b>
-                <span className="more">{h.readGoogle} ↗</span>
+              <div className="grid g3">
+                {h.reviewCards.map((r) => (
+                  <figure className="review" key={r.text}>
+                    <div className="stars">★ {r.stars} / 5</div>
+                    <blockquote>{r.text}</blockquote>
+                    <figcaption>{r.meta}</figcaption>
+                  </figure>
+                ))}
               </div>
             </div>
-            <div className="grid g3">
-              {h.reviewCards.map((r) => (
-                <figure className="review" key={r.text}>
-                  <div className="stars">★ {r.stars} / 5</div>
-                  <blockquote>{r.text}</blockquote>
-                  <figcaption>{r.meta}</figcaption>
-                </figure>
-              ))}
-            </div>
-          </div>
-        </section>
+          </section>
+        )}
 
         <section id="visit">
           <div className="wrap split">
@@ -205,7 +212,7 @@ export default async function Home({ params }: { params: Promise<{ locale: Local
             </div>
             {s.showMap !== false && addr ? (
               <MapEmbed query={addr} label={addr} />
-            ) : (
+            ) : isLive ? null : (
               <div className="photo-slot map" role="img" aria-label={h.mapSlot}>
                 <span>{h.mapSlot}</span>
               </div>

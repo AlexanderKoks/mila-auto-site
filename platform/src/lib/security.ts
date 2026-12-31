@@ -20,14 +20,23 @@ export async function rateLimit(key: string, max = 5, windowMs = 10 * 60 * 1000)
   return list.length <= max
 }
 
-/** Cloudflare Turnstile check. Disabled (returns true) when no secret is configured. */
+/** Both keys are needed: with the secret alone the form has no widget and every request would be refused. */
+export const turnstileSiteKey = env.TURNSTILE_SECRET_KEY && env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ? env.NEXT_PUBLIC_TURNSTILE_SITE_KEY : undefined
+
+/** Cloudflare Turnstile check. Disabled (returns true) until both keys are configured. */
 export async function verifyTurnstile(token: string | null | undefined): Promise<boolean> {
-  if (!env.TURNSTILE_SECRET_KEY) return true
+  if (!env.TURNSTILE_SECRET_KEY || !turnstileSiteKey) return true
   if (!token) return false
-  const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-    method: 'POST',
-    body: new URLSearchParams({ secret: env.TURNSTILE_SECRET_KEY, response: token }),
-  })
-  const data = (await res.json().catch(() => ({}))) as { success?: boolean }
-  return Boolean(data.success)
+  try {
+    const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      body: new URLSearchParams({ secret: env.TURNSTILE_SECRET_KEY, response: token }),
+      signal: AbortSignal.timeout(10_000),
+    })
+    const data = (await res.json()) as { success?: boolean }
+    return Boolean(data.success)
+  } catch (e) {
+    console.error('[turnstile] check failed', (e as Error).message)
+    return false
+  }
 }

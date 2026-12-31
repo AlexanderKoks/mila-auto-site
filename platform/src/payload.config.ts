@@ -21,6 +21,7 @@ import { LOCALES, DEFAULT_LOCALE } from './i18n/config'
 import { ebayAccountDeletionChallenge, ebayAccountDeletionNotice } from './endpoints/ebayAccountDeletion'
 import { ebayConnect, ebayOAuthCallback } from './endpoints/ebayOAuth'
 import { EbayAccounts } from './collections/EbayAccounts'
+import { payloadEmail } from './lib/payload-email'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -45,6 +46,7 @@ export default buildConfig({
     fallback: true, // untranslated ES/RU content falls back to English
   },
   editor: lexicalEditor(),
+  email: payloadEmail,
   secret: env.PAYLOAD_SECRET,
   typescript: { outputFile: path.resolve(dirname, 'payload-types.ts') },
   db: postgresAdapter({

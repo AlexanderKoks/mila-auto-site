@@ -1,4 +1,5 @@
 import type { Payload, Where } from 'payload'
+import { launchChecks } from '@/lib/launch'
 import { readiness, PART_CHECKS } from '@/lib/readiness'
 
 /**
@@ -43,6 +44,7 @@ export async function Attention({ payload }: { payload: Payload }) {
     reviews: Boolean(home?.reviews?.length),
   }
   const open = UNCONFIRMED.filter(([, , key]) => !key || !done[key])
+  const todo = launchChecks({ services: services.docs, settings, home }).filter((x) => !x.done)
   const thin = live.docs.filter((d) => readiness(PART_CHECKS, d as unknown as Record<string, unknown>).score < 70).length
   const noPhoto = live.docs.filter((d) => !d.photos?.length).length
   const noPrice = live.docs.filter((d) => d.price == null).length
@@ -72,9 +74,21 @@ export async function Attention({ payload }: { payload: Payload }) {
           ))}
         </ul>
       </div>
+      {todo.length > 0 && (
+        <div style={box}>
+          <h2 style={h}>Before opening to customers</h2>
+          <ul style={{ margin: 0, paddingLeft: 18 }}>
+            {todo.map((x) => (
+              <li key={x.what} style={{ padding: '3px 0' }}>
+                <b>{x.what}</b> <span style={{ opacity: 0.65 }}>· {x.where}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div style={box}>
         <h2 style={h}>Not confirmed yet</h2>
-        <p style={{ margin: '0 0 10px', opacity: 0.75 }}>The site shows these in [brackets] until the owner confirms them.</p>
+        <p style={{ margin: '0 0 10px', opacity: 0.75 }}>The pilot shows these in [brackets] until the owner confirms them. The live site (SITE_STAGE=production) hides them.</p>
         <ul style={{ margin: 0, paddingLeft: 18 }}>
           {open.map(([what, where]) => (
             <li key={what} style={{ padding: '3px 0' }}>

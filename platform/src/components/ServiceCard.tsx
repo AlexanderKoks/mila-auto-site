@@ -2,10 +2,12 @@ import Link from 'next/link'
 import { localePath, type Locale } from '@/i18n/config'
 import type { Dictionary } from '@/i18n/dictionaries'
 import type { Service } from '@/payload-types'
+import { confirmed } from '@/lib/live'
 
-/** Time shown for a service: the editor's text, else the duration in minutes, else the fallback ("after inspection"). */
-export const serviceTime = (s: Service, minutes: string, fallback: string) =>
-  s.timeText || (s.durationMin != null ? `${s.durationMin} ${minutes}` : fallback)
+/** Time shown for a service: the editor's text, else the duration in minutes, else the fallback ("after inspection").
+ *  null on the live site while the text is an unconfirmed [placeholder]. */
+export const serviceTime = (s: Service, minutes: string, fallback: string): string | null =>
+  s.timeText ? confirmed(s.timeText) : s.durationMin != null ? `${s.durationMin} ${minutes}` : fallback
 
 export function ServiceCard({ s, i, locale, t, cta }: { s: Service; i: number; locale: Locale; t: Dictionary; cta?: string }) {
   return (

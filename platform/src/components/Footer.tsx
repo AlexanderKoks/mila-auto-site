@@ -4,6 +4,7 @@ import type { Dictionary } from '@/i18n/dictionaries'
 import { getHomeDict } from '@/i18n/home'
 import { getContacts } from '@/lib/data/settings'
 import { LEGAL_NAME } from '@/lib/company'
+import { isLive } from '@/lib/live'
 import type { Setting } from '@/payload-types'
 
 export async function Footer({ t, s, locale }: { t: Dictionary; s: Setting; locale: Locale }) {
@@ -32,7 +33,8 @@ export async function Footer({ t, s, locale }: { t: Dictionary; s: Setting; loca
         <div>
           <h3>{t.nav.parts}</h3>
           <Link href={localePath(locale, '/parts')}>{h.catalog}</Link>
-          <span>{h.ebayStore} ↗</span>
+          {/* No store address yet: a label without a link stays in the pilot only */}
+          {!isLive && <span>{h.ebayStore} ↗</span>}
           <Link href={localePath(locale, '/parts')}>{h.askPart}</Link>
         </div>
         <div>
@@ -49,7 +51,7 @@ export async function Footer({ t, s, locale }: { t: Dictionary; s: Setting; loca
         </div>
       </div>
       <div className="wrap legal">
-        © {new Date().getFullYear()} {LEGAL_NAME}. {t.footer.rights}
+        © {new Date().getFullYear()} {LEGAL_NAME}. {t.footer.rights} <Link href={localePath(locale, '/privacy')}>{t.footer.privacy}</Link>
       </div>
     </footer>
   )

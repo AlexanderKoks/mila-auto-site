@@ -36,7 +36,7 @@ const fieldErrors = (e: z.ZodError) =>
 async function guard(fd: FormData, key: string, locale: Locale): Promise<FormState | null> {
   const t = getDictionary(locale)
   if (!(await rateLimit(key))) return { ok: false, message: t.form.tooMany }
-  if (!(await verifyTurnstile(fd.get('cf-turnstile-response') as string | null))) return { ok: false, message: t.form.error }
+  if (!(await verifyTurnstile(fd.get('cf-turnstile-response') as string | null))) return { ok: false, message: t.form.notVerified }
   return null
 }
 

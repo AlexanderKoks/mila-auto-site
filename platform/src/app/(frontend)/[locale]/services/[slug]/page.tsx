@@ -12,6 +12,7 @@ import { CallButton } from '@/components/CallButton'
 import { Header } from '@/components/Header'
 import { Crumbs } from '@/components/Crumbs'
 import { ServiceCard, serviceTime } from '@/components/ServiceCard'
+import { confirmed, isLive, withoutNotes } from '@/lib/live'
 
 type P = { params: Promise<{ locale: Locale; slug: string }> }
 
@@ -34,7 +35,7 @@ export default async function ServicePage({ params }: P) {
   const priceText = price ? `${t.services.from} ${price}` : t.services.quote
   const time = serviceTime(s, t.services.minutes, d.afterInspection)
   const img = typeof s.image === 'object' && s.image ? (s.image as Media) : null
-  const faq = s.faq?.length ? s.faq.map((f) => ({ q: f.q, a: f.a })) : d.faq
+  const faq = s.faq?.length ? s.faq.map((f) => ({ q: f.q, a: withoutNotes(f.a) })) : d.faq.map((f) => ({ q: f.q, a: withoutNotes(f.a) }))
   const related = all.filter((x) => x.id !== s.id).slice(0, 3)
   const cat = d.cats[s.category ?? 'repair']
   return (
@@ -43,7 +44,7 @@ export default async function ServicePage({ params }: P) {
       <Crumbs locale={locale} t={t} items={[{ label: t.nav.services, href: '/services' }, { label: s.title ?? slug }]} />
       <main id="main">
         <section className="sd-top">
-          <div className="wrap sd-hero">
+          <div className={img?.url || !isLive ? 'wrap sd-hero' : 'wrap'}>
             <div>
               <div className="kicker">
                 {d.service} {String(idx + 1).padStart(2, '0')} · {cat}
@@ -55,14 +56,18 @@ export default async function ServicePage({ params }: P) {
                   <dt>{d.price}</dt>
                   <dd>{priceText}</dd>
                 </div>
-                <div>
-                  <dt>{d.time}</dt>
-                  <dd>{time}</dd>
-                </div>
-                <div>
-                  <dt>{d.warranty}</dt>
-                  <dd>{d.warrantyShort}</dd>
-                </div>
+                {time && (
+                  <div>
+                    <dt>{d.time}</dt>
+                    <dd>{time}</dd>
+                  </div>
+                )}
+                {confirmed(d.warrantyShort) && (
+                  <div>
+                    <dt>{d.warranty}</dt>
+                    <dd>{d.warrantyShort}</dd>
+                  </div>
+                )}
               </dl>
               <div className="btn-row">
                 <CallButton c={c} label={d.call} />
@@ -70,7 +75,7 @@ export default async function ServicePage({ params }: P) {
             </div>
             {img?.url ? (
               <img className="sd-photo" src={img.url} alt={img.alt ?? s.title ?? ''} width={img.width ?? 800} height={img.height ?? 1000} />
-            ) : (
+            ) : isLive ? null : (
               <div className="photo-slot">
                 <span>{d.photo}</span>
               </div>
@@ -140,14 +145,18 @@ export default async function ServicePage({ params }: P) {
               <div className="kicker">{s.title}</div>
               <div className="big">{priceText}</div>
               <ul className="specs">
-                <li>
-                  <span>{d.time}</span>
-                  <span>{time}</span>
-                </li>
-                <li>
-                  <span>{d.warranty}</span>
-                  <span>{d.warrantyLong}</span>
-                </li>
+                {time && (
+                  <li>
+                    <span>{d.time}</span>
+                    <span>{time}</span>
+                  </li>
+                )}
+                {confirmed(d.warrantyLong) && (
+                  <li>
+                    <span>{d.warranty}</span>
+                    <span>{d.warrantyLong}</span>
+                  </li>
+                )}
               </ul>
               <CallButton c={c} label={d.call} />
               <p className="small">{d.note}</p>
