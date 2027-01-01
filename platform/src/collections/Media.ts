@@ -5,8 +5,11 @@ import { ebayPhotoEndpoint } from '../endpoints/ebay'
 /**
  * Public: one file by its address, and photos inside a page (the site reads them through the local API).
  * Not public: the list of all files at /api/media, which also shows photos of parts that are not on the site yet.
+ * With S3 the storage plugin looks the file up once more with the visitor's rights, so the file address itself
+ * (/api/media/file/:filename) has to pass too, not only isReadingStaticFile.
  */
-const fileOrPage: Access = ({ req, isReadingStaticFile }) => Boolean(req.user) || Boolean(isReadingStaticFile) || req.payloadAPI !== 'REST'
+const fileOrPage: Access = ({ req, isReadingStaticFile }) =>
+  Boolean(req.user) || Boolean(isReadingStaticFile) || Boolean(req.routeParams?.filename) || req.payloadAPI !== 'REST'
 
 export const Media: CollectionConfig = {
   slug: 'media',
