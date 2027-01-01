@@ -59,6 +59,9 @@ jobs:
       # Throwaway account in this job's own database
       SEED_ADMIN_EMAIL: probe@example.com
       SEED_ADMIN_PASSWORD: ci-only-password
+      # Cloudflare's public test keys: the real widget loads and always passes
+      TURNSTILE_SECRET_KEY: 1x0000000000000000000000000000000AA
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

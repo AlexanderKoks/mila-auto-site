@@ -1,6 +1,7 @@
 import type { HomePage, Service, Setting } from '@/payload-types'
 import { services as seedServices } from '@/seed/services'
 import { env } from './env'
+import { parseFrom } from './payload-email'
 import { hasNote } from './live'
 
 /**
@@ -10,6 +11,8 @@ import { hasNote } from './live'
 export type LaunchCheck = { done: boolean; what: string; where: string }
 
 type Env = Pick<typeof env, 'SITE_URL' | 'EMAIL_PROVIDER' | 'RESEND_API_KEY' | 'EMAIL_FROM' | 'NOTIFY_EMAIL' | 'TURNSTILE_SECRET_KEY' | 'NEXT_PUBLIC_TURNSTILE_SITE_KEY' | 'SITE_STAGE'>
+
+const isTestHost = (host: string) => host === 'localhost' || host.endsWith('.vercel.app')
 
 /** Services whose price is still the invented example from the seed. */
 export const examplePrices = (docs: Pick<Service, 'slug' | 'priceFrom'>[]) =>
@@ -37,9 +40,9 @@ export function launchChecks(
     { done: Boolean(data.home?.reviews?.length), what: 'Real Google reviews', where: 'Website → Home page → Reviews' },
     { done: Boolean(data.settings.heroCar?.image), what: 'Own car photo in the hero (the current one is a sample)', where: 'Company settings → Design' },
     { done: Boolean(data.settings.shopPhoto), what: 'Shop photo', where: 'Company settings → Website' },
-    { done: !/localhost|\.vercel\.app$/.test(e.SITE_URL), what: 'Own domain', where: 'Vercel → Domains, then SITE_URL' },
+    { done: !isTestHost(new URL(e.SITE_URL).hostname), what: 'Own domain', where: 'Vercel → Domains, then SITE_URL' },
     {
-      done: e.EMAIL_PROVIDER === 'resend' && Boolean(e.RESEND_API_KEY) && !e.EMAIL_FROM.includes('example.com'),
+      done: e.EMAIL_PROVIDER === 'resend' && Boolean(e.RESEND_API_KEY) && !parseFrom(e.EMAIL_FROM).address.endsWith('@example.com'),
       what: 'Email sending (requests to staff, admin password reset)',
       where: 'Vercel variables EMAIL_PROVIDER, RESEND_API_KEY, EMAIL_FROM',
     },

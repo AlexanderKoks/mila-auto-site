@@ -12,6 +12,9 @@ test('a customer sends a request from a part page', async ({ page }) => {
   await page.waitForURL(/\/parts\/.+/)
   await page.fill('.form [name=name]', 'E2E Customer')
   await page.fill('.form [name=phone]', '(214) 555-0199')
+  // With the bot check on (CI uses Cloudflare's test keys) a person waits a moment for its tick
+  const token = page.locator('.form [name="cf-turnstile-response"]')
+  if (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY) await expect(token).toHaveValue(/.+/, { timeout: 20_000 })
   await page.locator('.form button[type=submit]').click()
   await expect(page.locator('p.ok')).toBeVisible()
   await shot(page, 'part-request-sent')
