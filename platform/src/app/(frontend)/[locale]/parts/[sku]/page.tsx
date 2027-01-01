@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { localePath, type Locale } from '@/i18n/config'
+import { isLocale, localePath, type Locale } from '@/i18n/config'
 import { formDict, getDictionary } from '@/i18n/dictionaries'
 import { getPartsDict } from '@/i18n/parts'
 import { getPartBySku, relatedParts } from '@/lib/data/parts'
@@ -41,6 +41,7 @@ const yearsOf = (a?: number | null, b?: number | null) => (b && b !== a ? `${a ?
 
 export default async function PartPage({ params }: P) {
   const { locale, sku } = await params
+  if (!isLocale(locale)) notFound() // an address like /file.php lands here with locale "file.php"
   const c = await getContacts(locale)
   const t = getDictionary(locale)
   const d = getPartsDict(locale)

@@ -196,7 +196,7 @@ const ru: HomeDict = {
 }
 
 const homeDicts: Record<Locale, HomeDict> = { en, es, ru }
-export const getHomeDict = (locale: Locale) => homeDicts[locale]
+export const getHomeDict = (locale: Locale) => homeDicts[locale] ?? homeDicts.en
 
 /** Demo contacts: the site shows these until the owner confirms the real ones (decision 2026-12-16). */
 export const DEMO_PHONE = '(214) [000-0000]'

@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { RichText } from '@payloadcms/richtext-lexical/react'
-import { localePath, type Locale } from '@/i18n/config'
+import { isLocale, localePath, type Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/dictionaries'
 import { getServicesDict } from '@/i18n/services'
 import { getService, listServices } from '@/lib/data/services'
@@ -26,6 +26,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
 
 export default async function ServicePage({ params }: P) {
   const { locale, slug } = await params
+  if (!isLocale(locale)) notFound() // an address like /file.php lands here with locale "file.php"
   const c = await getContacts(locale)
   const t = getDictionary(locale)
   const d = getServicesDict(locale)

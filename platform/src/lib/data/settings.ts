@@ -17,7 +17,7 @@ const DAYS: Record<Exclude<Locale, 'en'>, Record<string, string>> = {
   ru: { Mon: 'Пн', Tue: 'Вт', Wed: 'Ср', Thu: 'Чт', Fri: 'Пт', Sat: 'Сб', Sun: 'Вс' },
 }
 export const dayNames = (v: string, locale: Locale) =>
-  locale === 'en' ? v : v.replace(/\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*/g, (_, d: string) => DAYS[locale][d])
+  locale === 'en' ? v : v.replace(/\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*/g, (m, d: string) => DAYS[locale]?.[d] ?? m)
 
 /** "13:30" -> "1:30 pm" in English; other languages keep 24-hour time. */
 const clock = (v: string | null | undefined, locale: Locale) => {

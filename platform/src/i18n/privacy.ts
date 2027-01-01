@@ -158,4 +158,4 @@ const ru: PrivacyDict = {
 }
 
 const dicts: Record<Locale, PrivacyDict> = { en, es, ru }
-export const getPrivacyDict = (l: Locale): PrivacyDict => dicts[l]
+export const getPrivacyDict = (l: Locale): PrivacyDict => dicts[l] ?? dicts.en
