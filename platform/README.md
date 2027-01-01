@@ -42,11 +42,14 @@ and `test:int` and `test:e2e` create records, change booking rules and add a tes
 
 ```bash
 npm run typecheck && npm run lint
-npm run test:int              # access rules: only Ready/Listed are public, without internal fields
-npm run test:e2e              # languages, redirects, call buttons (needs a running site)
+npm run test:int              # access rules, staff roles, customer requests, email and password reset (email service is faked)
+npm run test:e2e              # languages, redirects, call buttons, request form, admin (needs a running site)
+npm run test:security         # attacks a running local site from outside: SQL and script injection, closed data, files, CSRF
 ```
 
-CI: `.github/workflows/platform-ci.yml` (typecheck, lint, migrate, int tests, build).
+CI: `.github/workflows/platform-ci.yml`, two jobs:
+- `check`: typecheck, lint, migrate, no schema change without a migration, int tests, build in pilot mode.
+- `site`: the site as customers will see it. Seeds a throwaway database, fills in sample owner data (`tests/fixtures/fill-owner-data.ts`), builds with `SITE_STAGE=production`, starts it and runs `test:security` and `test:e2e`. It fails if any [placeholder] is left. Page pictures are in the `site-pictures` artifact of the run.
 
 ## Deploy
 
@@ -182,7 +185,7 @@ the database is plain Postgres, files are any S3. The code does not change, only
 ## Known limits of the pilot
 
 - The car photo in the hero is a placeholder of unknown origin: replace it with your own before launch.
-- Unconfirmed facts (warranty, reviews, shipping and returns) are listed in `src/components/admin/Attention.tsx`; service prices in `src/seed/services.ts` are placeholders.
+- Unconfirmed facts are listed on the admin start screen, "Before opening to customers" (`src/lib/launch.ts`). All of them are entered in `/admin`: Company settings (contacts, Terms & answers, photos), Home page (facts, reviews), Services (prices, times, photos). Service prices in `src/seed/services.ts` are placeholders.
 - The rate limit is kept in process memory (weak on serverless); the main protection is Turnstile, turned on by its keys.
 - Customer accounts (Google/Apple) are phase 2, in a separate table, not through Payload Users.
 - Selling parts: for now a "Buy on eBay" button + a request form; cart and payment are still to be decided.

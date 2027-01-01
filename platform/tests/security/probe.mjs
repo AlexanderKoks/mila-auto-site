@@ -168,6 +168,10 @@ if (process.env.EXPECT_COMPLETE)
         check(`${lang} ${path} has no [note]`, !/\[[^\]]{1,80}\]/.test(t), /\[[^\]]{1,80}\]/.exec(t)?.[0])
         for (const w of want[path] ?? []) check(`${lang} ${path} shows ${w}`, t.includes(`${w}-${lang}`))
       }
+    const photo = /\/api\/media\/file\/[^"\s]+/.exec((await get('/')).body)?.[0]
+    check('home page has part photos', Boolean(photo))
+    if (photo) check('a photo opens for a visitor', (await get(photo.replace(/&amp;/g, '&'))).status === 200)
+    check('days of the week are translated', /Пн–Пт/.test((await get('/ru')).body) && /Lun–Vie/.test((await get('/es')).body))
     check('search engines are allowed', !/noindex/.test((await get('/')).headers.get('x-robots-tag') ?? '') && !/Disallow: \/\s*$/m.test((await get('/robots.txt')).body))
   })
 

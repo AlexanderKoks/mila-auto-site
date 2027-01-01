@@ -13,5 +13,6 @@ export async function sendEmail(mail: Mail): Promise<void> {
     await sendWithResend({ ...mail, to: [mail.to] })
     return
   }
-  console.info(`[email:console] to=${mail.to} subject="${mail.subject}"\n${mail.text}`)
+  // Neither the address nor the text: logs are kept longer and read by more people than mail
+  console.info(`[email:console] not sent, EMAIL_PROVIDER is console: ${mail.subject}`)
 }
