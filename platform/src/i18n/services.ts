@@ -173,4 +173,4 @@ const ru: ServicesDict = {
 }
 
 const dicts: Record<Locale, ServicesDict> = { en, es, ru }
-export const getServicesDict = (l: Locale): ServicesDict => dicts[l]
+export const getServicesDict = (l: Locale): ServicesDict => dicts[l] ?? dicts.en

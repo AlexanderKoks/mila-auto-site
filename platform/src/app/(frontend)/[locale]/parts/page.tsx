@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { localePath, type Locale } from '@/i18n/config'
+import { notFound } from 'next/navigation'
+import { isLocale, localePath, type Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/dictionaries'
 import { isLive } from '@/lib/live'
 import { getPartsDict } from '@/i18n/parts'
@@ -32,6 +33,7 @@ const THIS_YEAR = new Date().getFullYear() + 1
 
 export default async function PartsPage({ params, searchParams }: P) {
   const { locale } = await params
+  if (!isLocale(locale)) notFound() // an address like /file.php lands here with locale "file.php"
   const sp = await searchParams
   const t = getDictionary(locale)
   const d = getPartsDict(locale)

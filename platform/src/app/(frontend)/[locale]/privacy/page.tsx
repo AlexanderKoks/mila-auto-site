@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
-import { localePath, type Locale } from '@/i18n/config'
+import { notFound } from 'next/navigation'
+import { isLocale, localePath, type Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/dictionaries'
 import { getPrivacyDict } from '@/i18n/privacy'
 import { getContacts, getSettings } from '@/lib/data/settings'
@@ -17,6 +18,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
 
 export default async function PrivacyPage({ params }: P) {
   const { locale } = await params
+  if (!isLocale(locale)) notFound() // an address like /file.php lands here with locale "file.php"
   const t = getDictionary(locale)
   const d = getPrivacyDict(locale)
   const [c, s] = await Promise.all([getContacts(locale), getSettings(locale)])

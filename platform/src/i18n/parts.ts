@@ -215,4 +215,4 @@ const ru: PartsDict = {
 }
 
 const dicts: Record<Locale, PartsDict> = { en, es, ru }
-export const getPartsDict = (l: Locale): PartsDict => dicts[l]
+export const getPartsDict = (l: Locale): PartsDict => dicts[l] ?? dicts.en

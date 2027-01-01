@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { localePath, type Locale } from '@/i18n/config'
+import { notFound } from 'next/navigation'
+import { isLocale, localePath, type Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/dictionaries'
 import { getServicesDict } from '@/i18n/services'
 import { listServices } from '@/lib/data/services'
@@ -23,6 +24,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
 
 export default async function ServicesPage({ params, searchParams }: P) {
   const { locale } = await params
+  if (!isLocale(locale)) notFound() // an address like /file.php lands here with locale "file.php"
   const c = await getContacts(locale)
   const { cat: rawCat } = await searchParams
   const cat = CATS.includes(rawCat as Cat) ? (rawCat as Cat) : null

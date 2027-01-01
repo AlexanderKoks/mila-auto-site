@@ -1,5 +1,6 @@
 import Link from 'next/link'
-import { localePath, type Locale } from '@/i18n/config'
+import { notFound } from 'next/navigation'
+import { isLocale, localePath, type Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/dictionaries'
 import { listServices } from '@/lib/data/services'
 import { searchParts } from '@/lib/data/parts'
@@ -18,6 +19,7 @@ import type { Media } from '@/payload-types'
 
 export default async function Home({ params }: { params: Promise<{ locale: Locale }> }) {
   const { locale } = await params
+  if (!isLocale(locale)) notFound() // an address like /file.php lands here with locale "file.php"
   const t = getDictionary(locale)
   const [services, parts, car, s, h, c] = await Promise.all([
     listServices(locale),

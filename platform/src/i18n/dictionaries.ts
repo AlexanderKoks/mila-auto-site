@@ -133,7 +133,7 @@ const ru: Dictionary = {
 }
 
 export const dictionaries: Record<Locale, Dictionary> = { en, es, ru }
-export const getDictionary = (locale: Locale) => dictionaries[locale]
+export const getDictionary = (locale: Locale) => dictionaries[locale] ?? dictionaries.en
 
 /** Serializable subset passed to client components (no functions). */
 export type FormDict = Pick<Dictionary, 'form' | 'lead'>

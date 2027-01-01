@@ -124,6 +124,8 @@ await section('Files, redirects and other sites', async () => {
     const r = await get(p)
     check(p, r.status >= 300 && r.status < 500 && !/DATABASE_URL|PAYLOAD_SECRET|"dependencies"|\[core\]/.test(r.body), `${r.status}`)
   }
+  for (const p of ['/wp-login.php', '/index.php', '/file.txt/parts', '/file.txt/services', '/file.txt/services/diagnostics', '/file.txt/parts/MA-R01', '/file.txt/privacy'])
+    check(`${p} is "not found"`, (await get(p)).status === 404, `${(await get(p)).status}`)
   for (const p of ['/en//evil.example', '/en/%2F%2Fevil.example', '/en/https://evil.example']) {
     const to = (await get(p)).headers.get('location')
     check(`${p} stays on the site`, !to || new URL(to, BASE).host === new URL(BASE).host, to ?? '')
