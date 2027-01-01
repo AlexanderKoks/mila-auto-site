@@ -60,6 +60,7 @@ export async function submitLead(_: FormState, fd: FormData): Promise<FormState>
     consentText: d.smsConsent === 'on' ? t.form.consent : '',
     locale,
   })
+  if (!doc) return { ok: false, message: t.form.error }
   await notifyStaff('lead', `${d.name} · part #${d.part}`, `/admin/collections/leads/${doc.id}`)
   return { ok: true, message: t.lead.ok }
 }

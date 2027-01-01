@@ -8,7 +8,8 @@ import { getPartBySku, relatedParts } from '@/lib/data/parts'
 import { getSettings, getContacts } from '@/lib/data/settings'
 import { mediaUrl } from '@/lib/media'
 import { env } from '@/lib/env'
-import { confirmed, isLive } from '@/lib/live'
+import { isLive } from '@/lib/live'
+import { termsFrom } from '@/lib/terms'
 import { turnstileSiteKey } from '@/lib/security'
 import { stripLinks } from '@/lib/strip-links'
 import type { Media } from '@/payload-types'
@@ -22,9 +23,18 @@ type P = { params: Promise<{ locale: Locale; sku: string }> }
 
 export async function generateMetadata({ params }: P): Promise<Metadata> {
   const { locale, sku } = await params
-  const p = await getPartBySku(decodeURIComponent(sku), locale)
+  const p = await getPartBySku(safeDecode(sku), locale)
   if (!p) return {}
   return { title: p.title ?? p.sku, alternates: { canonical: localePath(locale, `/parts/${sku}`) } }
+}
+
+/** "%E0%A4%A" and the like are not a part number: 404, not an error page. */
+const safeDecode = (v: string) => {
+  try {
+    return decodeURIComponent(v)
+  } catch {
+    return ''
+  }
 }
 
 const yearsOf = (a?: number | null, b?: number | null) => (b && b !== a ? `${a ?? ''}–${b}` : `${a ?? ''}`)
@@ -34,9 +44,10 @@ export default async function PartPage({ params }: P) {
   const c = await getContacts(locale)
   const t = getDictionary(locale)
   const d = getPartsDict(locale)
-  const p = await getPartBySku(decodeURIComponent(sku), locale)
+  const p = await getPartBySku(safeDecode(sku), locale)
   if (!p) notFound()
   const [related, settings] = await Promise.all([relatedParts(locale, p.id, p.category), getSettings(locale)])
+  const terms = termsFrom(settings, locale)
   const pickup = [settings.address?.street, settings.address?.city].filter(Boolean).join(', ')
   const photos = (p.photos ?? []).filter((m): m is Media => typeof m === 'object')
   const pics = photos.map((m) => ({ id: m.id, big: mediaUrl(m, 'hero') ?? '', thumb: mediaUrl(m, 'thumb') ?? '', alt: m.alt ?? p.title ?? '' }))
@@ -102,16 +113,16 @@ export default async function PartPage({ params }: P) {
                     <span>{pickup}</span>
                   </li>
                 )}
-                {confirmed(d.shippingVal) && (
+                {terms.shipping && (
                   <li>
                     <span>{d.shipping}</span>
-                    <span>{d.shippingVal}</span>
+                    <span>{terms.shipping}</span>
                   </li>
                 )}
-                {confirmed(d.returnsVal) && (
+                {terms.returns && (
                   <li>
                     <span>{d.returns}</span>
-                    <span>{d.returnsVal}</span>
+                    <span>{terms.returns}</span>
                   </li>
                 )}
               </ul>

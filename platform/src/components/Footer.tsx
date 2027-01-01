@@ -11,6 +11,12 @@ export async function Footer({ t, s, locale }: { t: Dictionary; s: Setting; loca
   const c = await getContacts(locale)
   const a = s.address
   const h = getHomeDict(locale)
+  const social = [
+    ['Instagram', s.social?.instagram],
+    ['Facebook', s.social?.facebook],
+    ['YouTube', s.social?.youtube],
+    ['Google Maps', s.social?.google],
+  ].filter((x): x is [string, string] => Boolean(x[1]))
   return (
     <footer className="footer">
       <div className="wrap cols">
@@ -33,8 +39,13 @@ export async function Footer({ t, s, locale }: { t: Dictionary; s: Setting; loca
         <div>
           <h3>{t.nav.parts}</h3>
           <Link href={localePath(locale, '/parts')}>{h.catalog}</Link>
-          {/* No store address yet: a label without a link stays in the pilot only */}
-          {!isLive && <span>{h.ebayStore} ↗</span>}
+          {s.ebayStoreUrl ? (
+            <a href={s.ebayStoreUrl} target="_blank" rel="noopener noreferrer">
+              {h.ebayStore} ↗<span className="sr-only"> {t.nav.newTab}</span>
+            </a>
+          ) : (
+            !isLive && <span>{h.ebayStore} ↗</span>
+          )}
           <Link href={localePath(locale, '/parts')}>{h.askPart}</Link>
         </div>
         <div>
@@ -48,6 +59,11 @@ export async function Footer({ t, s, locale }: { t: Dictionary; s: Setting; loca
             <br />
             {c.hours.map((x) => `${x.d} ${x.h}`).join(' · ')}
           </p>
+          {social.map(([name, url]) => (
+            <a key={name} href={url} target="_blank" rel="noopener noreferrer">
+              {name} ↗<span className="sr-only"> {t.nav.newTab}</span>
+            </a>
+          ))}
         </div>
       </div>
       <div className="wrap legal">

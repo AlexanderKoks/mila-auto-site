@@ -7,12 +7,13 @@ import { getDictionary } from '@/i18n/dictionaries'
 import { getServicesDict } from '@/i18n/services'
 import { getService, listServices } from '@/lib/data/services'
 import type { Media } from '@/payload-types'
-import { getContacts } from '@/lib/data/settings'
+import { getContacts, getSettings } from '@/lib/data/settings'
 import { CallButton } from '@/components/CallButton'
 import { Header } from '@/components/Header'
 import { Crumbs } from '@/components/Crumbs'
 import { ServiceCard, serviceTime } from '@/components/ServiceCard'
-import { confirmed, isLive, withoutNotes } from '@/lib/live'
+import { isLive, withoutNotes } from '@/lib/live'
+import { termsFrom } from '@/lib/terms'
 
 type P = { params: Promise<{ locale: Locale; slug: string }> }
 
@@ -28,14 +29,15 @@ export default async function ServicePage({ params }: P) {
   const c = await getContacts(locale)
   const t = getDictionary(locale)
   const d = getServicesDict(locale)
-  const [s, all] = await Promise.all([getService(slug, locale), listServices(locale)])
+  const [s, all, settings] = await Promise.all([getService(slug, locale), listServices(locale), getSettings(locale)])
+  const terms = termsFrom(settings, locale)
   if (!s) notFound()
   const idx = all.findIndex((x) => x.id === s.id)
   const price = s.priceFrom != null ? `$${s.priceFrom}` : null
   const priceText = price ? `${t.services.from} ${price}` : t.services.quote
   const time = serviceTime(s, t.services.minutes, d.afterInspection)
   const img = typeof s.image === 'object' && s.image ? (s.image as Media) : null
-  const faq = s.faq?.length ? s.faq.map((f) => ({ q: f.q, a: withoutNotes(f.a) })) : d.faq.map((f) => ({ q: f.q, a: withoutNotes(f.a) }))
+  const faq = s.faq?.length ? s.faq.map((f) => ({ q: f.q, a: withoutNotes(f.a) })) : terms.faq
   const related = all.filter((x) => x.id !== s.id).slice(0, 3)
   const cat = d.cats[s.category ?? 'repair']
   return (
@@ -62,10 +64,10 @@ export default async function ServicePage({ params }: P) {
                     <dd>{time}</dd>
                   </div>
                 )}
-                {confirmed(d.warrantyShort) && (
+                {terms.warrantyShort && (
                   <div>
                     <dt>{d.warranty}</dt>
-                    <dd>{d.warrantyShort}</dd>
+                    <dd>{terms.warrantyShort}</dd>
                   </div>
                 )}
               </dl>
@@ -151,10 +153,10 @@ export default async function ServicePage({ params }: P) {
                     <span>{time}</span>
                   </li>
                 )}
-                {confirmed(d.warrantyLong) && (
+                {terms.warrantyText && (
                   <li>
                     <span>{d.warranty}</span>
-                    <span>{d.warrantyLong}</span>
+                    <span>{terms.warrantyText}</span>
                   </li>
                 )}
               </ul>

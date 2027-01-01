@@ -55,6 +55,7 @@ export default buildConfig({
     push: process.env.NODE_ENV !== 'production' && process.env.PAYLOAD_DB_PUSH !== 'false',
     migrationDir: path.resolve(dirname, 'migrations'),
   }),
+  maxDepth: 3, // relations in one API answer; the site and the admin need 1–2
   graphQL: { disable: true }, // not used; smaller attack surface
   sharp,
   plugins: [

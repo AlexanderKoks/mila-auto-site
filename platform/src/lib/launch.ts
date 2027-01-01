@@ -1,6 +1,7 @@
 import type { HomePage, Service, Setting } from '@/payload-types'
 import { services as seedServices } from '@/seed/services'
 import { env } from './env'
+import { hasNote } from './live'
 
 /**
  * What still has to be done before the site takes customers. Shown on the admin start screen.
@@ -15,14 +16,24 @@ export const examplePrices = (docs: Pick<Service, 'slug' | 'priceFrom'>[]) =>
   docs.filter((d) => d.priceFrom != null && seedServices.some((s) => s.slug === d.slug && s.priceFrom === d.priceFrom))
 
 export function launchChecks(
-  data: { services: Pick<Service, 'slug' | 'priceFrom'>[]; settings: Partial<Setting>; home: Partial<HomePage> | null },
+  data: { services: Pick<Service, 'slug' | 'priceFrom' | 'timeText' | 'image'>[]; settings: Partial<Setting>; home: Partial<HomePage> | null },
   e: Env = env,
 ): LaunchCheck[] {
+  const timeNotes = data.services.filter((s) => hasNote(s.timeText)).length
   const sameAsExample = examplePrices(data.services).length
   return [
     { done: Boolean(data.settings.contactsConfirmed), what: 'Phone and hours are real', where: 'Company settings' },
     { done: !sameAsExample, what: `Service prices confirmed${sameAsExample ? ` (${sameAsExample} still equal the pilot example)` : ''}`, where: 'Services' },
-    { done: Boolean(data.home?.stats?.length), what: 'Facts under the hero', where: 'Website → Home page → Hero' },
+    { done: Boolean(data.settings.warrantyShort && data.settings.warrantyText), what: 'Repair warranty', where: 'Company settings → Terms & answers' },
+    { done: Boolean(data.settings.shippingText && data.settings.returnsText), what: 'Shipping and returns of parts', where: 'Company settings → Terms & answers' },
+    {
+      done: Boolean(data.settings.faqCost && data.settings.faqAppointment && data.settings.faqLanguages),
+      what: 'Answers: diagnostic fee, walk-ins, languages',
+      where: 'Company settings → Terms & answers',
+    },
+    { done: !timeNotes, what: `Service times confirmed${timeNotes ? ` (${timeNotes} still in [brackets])` : ''}`, where: 'Services → Time text' },
+    { done: data.services.every((s) => s.image), what: 'Photo for every service', where: 'Services → Image' },
+    { done: Boolean(data.home?.stats?.length), what: 'Facts under the hero: years, rating, certificates', where: 'Website → Home page → Hero' },
     { done: Boolean(data.home?.reviews?.length), what: 'Real Google reviews', where: 'Website → Home page → Reviews' },
     { done: Boolean(data.settings.heroCar?.image), what: 'Own car photo in the hero (the current one is a sample)', where: 'Company settings → Design' },
     { done: Boolean(data.settings.shopPhoto), what: 'Shop photo', where: 'Company settings → Website' },

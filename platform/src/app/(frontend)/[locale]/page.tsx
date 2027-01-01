@@ -156,7 +156,13 @@ export default async function Home({ params }: { params: Promise<{ locale: Local
                 {h.reviewsScore && (
                   <div className="score">
                     <b>{h.reviewsScore}</b>
-                    {!isLive && <span className="more">{h.readGoogle} ↗</span>}
+                    {s.social?.google ? (
+                      <a className="more" href={s.social.google} target="_blank" rel="noopener noreferrer">
+                        {h.readGoogle} ↗
+                      </a>
+                    ) : (
+                      !isLive && <span className="more">{h.readGoogle} ↗</span>
+                    )}
                   </div>
                 )}
               </div>

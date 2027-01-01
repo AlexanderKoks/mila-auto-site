@@ -12,7 +12,8 @@ export function BusinessJsonLd({ s }: { s: Setting }) {
     url: env.SITE_URL,
     logo: `${env.SITE_URL}/brand/icon-512.png`,
     image: `${env.SITE_URL}/brand/icon-512.png`,
-    telephone: s.phone || undefined,
+    telephone: (s.contactsConfirmed && s.phone) || undefined,
+    sameAs: [s.social?.google, s.social?.instagram, s.social?.facebook, s.social?.youtube].filter(Boolean),
     address: {
       '@type': 'PostalAddress',
       streetAddress: s.address?.street,

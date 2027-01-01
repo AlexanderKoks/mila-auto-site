@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { confirmed, withoutNotes } from '@/lib/live'
 import { launchChecks } from '@/lib/launch'
+import { termsFrom } from '@/lib/terms'
 import { parseFrom, recipients } from '@/lib/payload-email'
 
 describe('unconfirmed texts', () => {
@@ -35,7 +36,7 @@ describe('launch list', () => {
   const left = (...a: Parameters<typeof launchChecks>) => launchChecks(...a).filter((x) => !x.done)
 
   it('names example prices and missing setup', () => {
-    const open = left({ services: [{ slug: 'diagnostics', priceFrom: 89 }], settings: {}, home: null }, pilot as never)
+    const open = left({ services: [{ slug: 'diagnostics', priceFrom: 89, timeText: '[45 min]' }], settings: {}, home: null }, pilot as never)
     expect(open.map((x) => x.what)).toContain('Service prices confirmed (1 still equal the pilot example)')
     expect(open.map((x) => x.what)).toContain('Own domain')
   })
@@ -43,5 +44,25 @@ describe('launch list', () => {
   it('has no price item once the price is changed', () => {
     const open = left({ services: [{ slug: 'diagnostics', priceFrom: 95 }], settings: {}, home: null }, pilot as never)
     expect(open.some((x) => x.what.startsWith('Service prices'))).toBe(false)
+  })
+})
+
+describe('warranty, shipping and answers', () => {
+  it('unconfirmed ones are hidden on the live site and the answers lose their notes', () => {
+    for (const locale of ['en', 'es', 'ru'] as const) {
+      const t = termsFrom({}, locale, true)
+      expect([t.warrantyShort, t.warrantyText, t.warrantyBadge, t.warrantyCard, t.shipping, t.returns]).toEqual(Array(6).fill(null))
+      expect(t.faq).toHaveLength(4)
+      expect(JSON.stringify(t.faq)).not.toContain('[')
+    }
+  })
+
+  it('the owner\'s texts win over the built-in ones', () => {
+    const t = termsFrom({ warrantyShort: '6 mo', warrantyText: '6 months on labor', returnsText: '14 days', faqAppointment: 'Walk-ins are welcome.' }, 'en', true)
+    expect(t.warrantyShort).toBe('6 mo')
+    expect(t.warrantyBadge).toBe('Warranty: 6 months on labor')
+    expect(t.warrantyCard).toBe('6 months on labor.')
+    expect(t.returns).toBe('14 days')
+    expect(t.faq[2].a).toBe('Walk-ins are welcome.')
   })
 })
