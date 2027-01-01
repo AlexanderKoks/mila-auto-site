@@ -1,21 +1,11 @@
 import type { Payload, Where } from 'payload'
+import { launchChecks } from '@/lib/launch'
 import { readiness, PART_CHECKS } from '@/lib/readiness'
 
 /**
  * Admin start screen: "Needs attention". Server component placed before the default dashboard.
  * Counts are live; each row links to the filtered list.
  */
-
-/** Facts that are still [placeholders] on the site. Remove a line once the owner confirms it and it is entered. */
-const UNCONFIRMED = [
-  ['Public phone number and opening hours', 'Company settings → fill in, then tick "Show real contacts on the site"', 'contacts'],
-  ['Facts under the hero: years, warranty, rating, certification', 'Website → Home page → Hero', 'stats'],
-  ['Real Google reviews', 'Website → Home page → Reviews', 'reviews'],
-  ['Repair warranty terms', 'Services pages'],
-  ['Reply time for requests', 'Parts'],
-  ['Used-part grade scale A/B/C', 'Parts → Grade'],
-  ['Shipping and returns policy', 'Part pages'],
-] as const as readonly (readonly [string, string, string?])[]
 
 const q = (where: Record<string, unknown>) => {
   const p = new URLSearchParams()
@@ -37,12 +27,7 @@ export async function Attention({ payload }: { payload: Payload }) {
     payload.findGlobal({ slug: 'settings', depth: 0, overrideAccess: true }),
     payload.findGlobal({ slug: 'home-page', depth: 0, overrideAccess: true }).catch(() => null),
   ])
-  const done: Record<string, boolean> = {
-    contacts: Boolean(settings.contactsConfirmed),
-    stats: Boolean(home?.stats?.length),
-    reviews: Boolean(home?.reviews?.length),
-  }
-  const open = UNCONFIRMED.filter(([, , key]) => !key || !done[key])
+  const todo = launchChecks({ services: services.docs, settings, home }).filter((x) => !x.done)
   const thin = live.docs.filter((d) => readiness(PART_CHECKS, d as unknown as Record<string, unknown>).score < 70).length
   const noPhoto = live.docs.filter((d) => !d.photos?.length).length
   const noPrice = live.docs.filter((d) => d.price == null).length
@@ -72,17 +57,21 @@ export async function Attention({ payload }: { payload: Payload }) {
           ))}
         </ul>
       </div>
-      <div style={box}>
-        <h2 style={h}>Not confirmed yet</h2>
-        <p style={{ margin: '0 0 10px', opacity: 0.75 }}>The site shows these in [brackets] until the owner confirms them.</p>
-        <ul style={{ margin: 0, paddingLeft: 18 }}>
-          {open.map(([what, where]) => (
-            <li key={what} style={{ padding: '3px 0' }}>
-              <b>{what}</b> <span style={{ opacity: 0.65 }}>· {where}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
+      {todo.length > 0 && (
+        <div style={box}>
+          <h2 style={h}>Before opening to customers</h2>
+          <p style={{ margin: '0 0 10px', opacity: 0.75 }}>
+            The pilot shows unconfirmed facts in [brackets]. The live site (SITE_STAGE=production) hides them, so a row left here means a gap, not an error.
+          </p>
+          <ul style={{ margin: 0, paddingLeft: 18 }}>
+            {todo.map((x) => (
+              <li key={x.what} style={{ padding: '3px 0' }}>
+                <b>{x.what}</b> <span style={{ opacity: 0.65 }}>· {x.where}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   )
 }

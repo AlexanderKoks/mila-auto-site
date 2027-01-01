@@ -3,6 +3,7 @@ import { cache } from 'react'
 import type { Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/dictionaries'
 import { getHomeDict } from '@/i18n/home'
+import { confirmed, hasNote, isLive } from '../live'
 import { payloadClient } from '../payload'
 
 const lines = (v: string | null | undefined, def: readonly string[]) => {
@@ -27,12 +28,16 @@ export const getHomeContent = cache(async (locale: Locale) => {
   }
   const stats = (p.stats ?? []) as { value: string; label: string }[]
   const reviews = (p.reviews ?? []) as { text: string; name: string; date?: string; stars?: number }[]
+  const reviewCards = reviews.length
+    ? reviews.map((r) => ({ text: r.text, meta: [r.name, 'Google', r.date].filter(Boolean).join(' · '), stars: `${r.stars ?? 5}` }))
+    : h.reviews.map((r) => ({ text: r, meta: h.reviewMeta, stars: '[X]' }))
   return {
     ...h,
     heroKicker: or(p.heroKicker, t.hero.kicker),
     heroLead: or(p.heroLead, t.hero.lead),
     title: lines(p.heroTitle, h.title),
-    stats: stats.length ? stats.map((s) => ({ v: s.value, l: s.label })) : h.stats,
+    // The live site shows only confirmed figures and reviews; an empty list hides the block
+    stats: (stats.length ? stats.map((s) => ({ v: s.value, l: s.label })) : h.stats).filter((s) => !isLive || !hasNote(`${s.v} ${s.l}`)),
     statsPlaceholder: !stats.length,
     servicesKicker: or(p.servicesKicker, h.servicesKicker),
     servicesTitle: lines(p.servicesTitle, h.servicesTitle),
@@ -43,10 +48,8 @@ export const getHomeContent = cache(async (locale: Locale) => {
     partsLead: or(p.partsLead, h.partsLead),
     reviewsKicker: or(p.reviewsKicker, h.reviewsKicker),
     reviewsTitle: or(p.reviewsTitle, h.reviewsTitle),
-    reviewsScore: or(p.reviewsScore, h.reviewsScore),
-    reviewCards: reviews.length
-      ? reviews.map((r) => ({ text: r.text, meta: [r.name, 'Google', r.date].filter(Boolean).join(' · '), stars: `${r.stars ?? 5}` }))
-      : h.reviews.map((r) => ({ text: r, meta: h.reviewMeta, stars: '[X]' })),
+    reviewsScore: confirmed(or(p.reviewsScore, h.reviewsScore)),
+    reviewCards: reviewCards.filter((r) => !isLive || !hasNote(`${r.text} ${r.meta}`)),
     visitKicker: or(p.visitKicker, h.visitKicker),
     visitTitle: lines(p.visitTitle, h.visitTitle),
     serving: or(p.serving, h.serving),

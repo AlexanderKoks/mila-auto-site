@@ -1,13 +1,16 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { localePath, type Locale } from '@/i18n/config'
+import { isLocale, localePath, type Locale } from '@/i18n/config'
 import { formDict, getDictionary } from '@/i18n/dictionaries'
 import { getPartsDict } from '@/i18n/parts'
 import { getPartBySku, relatedParts } from '@/lib/data/parts'
 import { getSettings, getContacts } from '@/lib/data/settings'
 import { mediaUrl } from '@/lib/media'
 import { env } from '@/lib/env'
+import { isLive } from '@/lib/live'
+import { termsFrom } from '@/lib/terms'
+import { turnstileSiteKey } from '@/lib/security'
 import { stripLinks } from '@/lib/strip-links'
 import type { Media } from '@/payload-types'
 import { Header } from '@/components/Header'
@@ -20,21 +23,32 @@ type P = { params: Promise<{ locale: Locale; sku: string }> }
 
 export async function generateMetadata({ params }: P): Promise<Metadata> {
   const { locale, sku } = await params
-  const p = await getPartBySku(decodeURIComponent(sku), locale)
+  const p = await getPartBySku(safeDecode(sku), locale)
   if (!p) return {}
   return { title: p.title ?? p.sku, alternates: { canonical: localePath(locale, `/parts/${sku}`) } }
+}
+
+/** "%E0%A4%A" and the like are not a part number: 404, not an error page. */
+const safeDecode = (v: string) => {
+  try {
+    return decodeURIComponent(v)
+  } catch {
+    return ''
+  }
 }
 
 const yearsOf = (a?: number | null, b?: number | null) => (b && b !== a ? `${a ?? ''}–${b}` : `${a ?? ''}`)
 
 export default async function PartPage({ params }: P) {
   const { locale, sku } = await params
+  if (!isLocale(locale)) notFound() // an address like /file.php lands here with locale "file.php"
   const c = await getContacts(locale)
   const t = getDictionary(locale)
   const d = getPartsDict(locale)
-  const p = await getPartBySku(decodeURIComponent(sku), locale)
+  const p = await getPartBySku(safeDecode(sku), locale)
   if (!p) notFound()
   const [related, settings] = await Promise.all([relatedParts(locale, p.id, p.category), getSettings(locale)])
+  const terms = termsFrom(settings, locale)
   const pickup = [settings.address?.street, settings.address?.city].filter(Boolean).join(', ')
   const photos = (p.photos ?? []).filter((m): m is Media => typeof m === 'object')
   const pics = photos.map((m) => ({ id: m.id, big: mediaUrl(m, 'hero') ?? '', thumb: mediaUrl(m, 'thumb') ?? '', alt: m.alt ?? p.title ?? '' }))
@@ -74,11 +88,11 @@ export default async function PartPage({ params }: P) {
             <div className="pd-info">
               <div className="pd-tags">
                 <span className="kicker">{partTag(p, locale)}</span>
-                {qty > 0 && <span className="stock">{d.inStock(qty)}</span>}
+                {qty > 0 && <span className="stock">{isLive ? d.inStock(qty).replace(/[[\]]/g, '') : d.inStock(qty)}</span>}
               </div>
               <h1 className="part-title">{p.title}</h1>
               <p className="pd-ref">{[p.oemNumber && `OEM ${p.oemNumber}`, `SKU ${p.sku}`].filter(Boolean).join(' · ')}</p>
-              <p className="price-lg">{p.price != null ? `$${p.price}` : '$[XX]'}</p>
+              <p className="price-lg">{p.price != null ? `$${p.price}` : isLive ? t.services.quote : '$[XX]'}</p>
               {p.description && <p className="pd-desc">{p.description}</p>}
               <div className="btn-row">
                 <a className="btn btn-red" href="#ask">
@@ -100,14 +114,18 @@ export default async function PartPage({ params }: P) {
                     <span>{pickup}</span>
                   </li>
                 )}
-                <li>
-                  <span>{d.shipping}</span>
-                  <span>{d.shippingVal}</span>
-                </li>
-                <li>
-                  <span>{d.returns}</span>
-                  <span>{d.returnsVal}</span>
-                </li>
+                {terms.shipping && (
+                  <li>
+                    <span>{d.shipping}</span>
+                    <span>{terms.shipping}</span>
+                  </li>
+                )}
+                {terms.returns && (
+                  <li>
+                    <span>{d.returns}</span>
+                    <span>{terms.returns}</span>
+                  </li>
+                )}
               </ul>
             </div>
           </div>
@@ -164,7 +182,7 @@ export default async function PartPage({ params }: P) {
                 </div>
               </div>
             </div>
-            <LeadForm locale={locale} partId={p.id} t={formDict(t)} extra={{ vin: d.vin, vinHint: d.vinHint, msgDefault: d.msgDefault }} />
+            <LeadForm locale={locale} partId={p.id} t={formDict(t)} extra={{ vin: d.vin, vinHint: d.vinHint, msgDefault: d.msgDefault }} siteKey={turnstileSiteKey} />
           </div>
         </section>
 

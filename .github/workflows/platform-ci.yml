@@ -3,7 +3,7 @@ on:
   pull_request:
     paths: ['platform/**']
   push:
-    branches: [main]
+    branches: [main, staging, 'claude/staging-*'] # the last one: a combined branch is checked before it goes to staging
     paths: ['platform/**']
 jobs:
   check:
@@ -29,5 +29,73 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run migrate
+      # The admin config, the migrations and the generated types must agree
+      - name: No schema change without a migration
+        run: |
+          npx payload migrate:create drift_check --skip-empty
+          npm run generate:types
+          git status --porcelain src/migrations src/payload-types.ts | tee drift.txt
+          git diff src/payload-types.ts | head -80
+          test ! -s drift.txt || { cat src/migrations/*drift_check.ts; exit 1; }
       - run: npm run test:int
       - run: npm run build
+
+  # The site as customers will see it: production mode, sample owner data, checked from the outside
+  site:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: platform } }
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: mila }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/mila
+      PAYLOAD_SECRET: ci-secret-not-used-anywhere-else-0000
+      SITE_URL: http://localhost:3000
+      SITE_STAGE: production
+      PAYLOAD_DB_PUSH: 'false'
+      # Throwaway account in this job's own database
+      SEED_ADMIN_EMAIL: probe@example.com
+      SEED_ADMIN_PASSWORD: ci-only-password
+      # Cloudflare's public test keys: the real widget loads and always passes
+      TURNSTILE_SECRET_KEY: 1x0000000000000000000000000000000AA
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+      # Photos go through S3, as on the hosted site (an in-memory one, tests/fixtures/fake-s3.mjs)
+      S3_BUCKET: media
+      S3_ENDPOINT: http://localhost:9000
+      S3_REGION: us-east-1
+      S3_ACCESS_KEY_ID: ci
+      S3_SECRET_ACCESS_KEY: ci-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: platform/package-lock.json }
+      - run: npm ci
+      - run: npm audit --omit=dev --audit-level=critical
+      - name: Start the photo storage
+        run: |
+          node tests/fixtures/fake-s3.mjs > s3.log 2>&1 &
+          for i in $(seq 1 20); do curl -s -o /dev/null http://localhost:9000/ && exit 0; sleep 0.5; done
+          exit 1
+      - run: npm run migrate && npm run seed
+      - run: npx payload run tests/fixtures/fill-owner-data.ts
+      - run: npm run build
+      - name: Start the site
+        run: |
+          npm run start > site.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3000/ && exit 0; sleep 1; done
+          cat site.log; exit 1
+      - name: Security check
+        run: node tests/security/probe.mjs
+        env: { PROBE_EMAIL: probe@example.com, PROBE_PASSWORD: ci-only-password, EXPECT_COMPLETE: '1' }
+      - run: npx playwright install --with-deps chromium
+        if: success() || failure()
+      - run: npm run test:e2e
+        if: success() || failure()
+      - if: always()
+        run: tail -60 site.log || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: site-pictures, path: platform/test-results, retention-days: 14, if-no-files-found: ignore }

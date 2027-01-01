@@ -36,7 +36,7 @@ const fieldErrors = (e: z.ZodError) =>
 async function guard(fd: FormData, key: string, locale: Locale): Promise<FormState | null> {
   const t = getDictionary(locale)
   if (!(await rateLimit(key))) return { ok: false, message: t.form.tooMany }
-  if (!(await verifyTurnstile(fd.get('cf-turnstile-response') as string | null))) return { ok: false, message: t.form.error }
+  if (!(await verifyTurnstile(fd.get('cf-turnstile-response') as string | null))) return { ok: false, message: t.form.notVerified }
   return null
 }
 
@@ -60,6 +60,7 @@ export async function submitLead(_: FormState, fd: FormData): Promise<FormState>
     consentText: d.smsConsent === 'on' ? t.form.consent : '',
     locale,
   })
+  if (!doc) return { ok: false, message: t.form.error }
   await notifyStaff('lead', `${d.name} · part #${d.part}`, `/admin/collections/leads/${doc.id}`)
   return { ok: true, message: t.lead.ok }
 }

@@ -11,6 +11,8 @@ const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   { key: 'X-Frame-Options', value: 'DENY' },
+  // Scripts are not limited here: Next and the admin need inline ones. This closes framing, <base> and plugin tricks.
+  { key: 'Content-Security-Policy', value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'" },
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
 ]
 
@@ -28,11 +30,11 @@ const nextConfig: NextConfig = {
     }))
   },
   async headers() {
-    const pilot = (process.env.SITE_STAGE ?? 'pilot') === 'pilot'
+    const closed = process.env.SITE_STAGE !== 'production' // pilot and test sites stay out of search
     return [
       {
         source: '/:path*',
-        headers: pilot ? [...securityHeaders, { key: 'X-Robots-Tag', value: 'noindex, nofollow' }] : securityHeaders,
+        headers: closed ? [...securityHeaders, { key: 'X-Robots-Tag', value: 'noindex, nofollow' }] : securityHeaders,
       },
     ]
   },

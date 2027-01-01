@@ -3,6 +3,8 @@ import { localePath, type Locale } from '@/i18n/config'
 import { getPartsDict } from '@/i18n/parts'
 import type { Part, Media } from '@/payload-types'
 import { mediaUrl } from '@/lib/media'
+import { getDictionary } from '@/i18n/dictionaries'
+import { isLive } from '@/lib/live'
 
 /** "Used · Grade A" style tag. */
 export const partTag = (part: Part, locale: Locale) => {
@@ -20,7 +22,7 @@ export function PartCard({ part, locale, actions }: { part: Part; locale: Locale
   const photo = (part.photos?.[0] ?? null) as Media | number | null
   const src = mediaUrl(photo, 'card')
   const href = localePath(locale, `/parts/${encodeURIComponent(part.sku)}`)
-  const price = part.price != null ? `$${part.price}` : '$[XX]'
+  const price = part.price != null ? `$${part.price}` : isLive ? getDictionary(locale).services.quote : '$[XX]'
   const img = src ? (
     <img src={src} alt={(photo as Media)?.alt ?? part.title ?? ''} loading="lazy" width={800} height={600} />
   ) : (

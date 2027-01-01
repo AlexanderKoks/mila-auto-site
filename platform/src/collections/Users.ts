@@ -1,5 +1,8 @@
-import type { CollectionConfig } from 'payload'
+import type { Access, CollectionConfig } from 'payload'
 import { adminFieldOnly, adminsOnly, isAdmin, ROLES } from '../access/roles'
+
+/** Nobody signed in = nothing at all, not a query for an empty id. */
+const selfOrAdmin: Access = ({ req }) => (!req.user ? false : isAdmin(req.user as never) ? true : { id: { equals: req.user.id } })
 
 /** Staff accounts only. Customer accounts (phase 2) will live in a separate table. */
 export const Users: CollectionConfig = {
@@ -14,8 +17,8 @@ export const Users: CollectionConfig = {
   access: {
     create: adminsOnly,
     delete: adminsOnly,
-    read: ({ req }) => (isAdmin(req.user as never) ? true : { id: { equals: req.user?.id } }),
-    update: ({ req }) => (isAdmin(req.user as never) ? true : { id: { equals: req.user?.id } }),
+    read: selfOrAdmin,
+    update: selfOrAdmin,
   },
   fields: [
     { name: 'name', type: 'text' },

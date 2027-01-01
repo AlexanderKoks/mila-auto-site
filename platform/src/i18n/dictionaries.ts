@@ -37,9 +37,11 @@ const en = {
       'I agree to receive text messages from Mila Auto about my request. Message and data rates may apply. Reply STOP to opt out, HELP for help. Consent is not a condition of purchase.',
     error: 'Please check the highlighted fields.',
     tooMany: 'Too many requests. Please call us instead.',
+    notVerified: 'We could not check that you are not a robot. Please try again or call us.',
+    privacy: 'How we use your data: privacy policy',
   },
   lead: { title: 'Ask about this part', message: 'Your question (fitment, VIN, shipping…)', submit: 'Send', ok: 'Thanks! We will get back to you shortly.' },
-  footer: { hours: 'Hours', address: 'Address', rights: 'All rights reserved.' },
+  footer: { hours: 'Hours', address: 'Address', rights: 'All rights reserved.', privacy: 'Privacy policy' },
 }
 
 export type Dictionary = typeof en
@@ -80,9 +82,11 @@ const es: Dictionary = {
       'Acepto recibir mensajes de texto de Mila Auto sobre mi solicitud. Pueden aplicarse tarifas de mensajes y datos. Responda STOP para cancelar, HELP para ayuda. El consentimiento no es condición de compra.',
     error: 'Revise los campos marcados.',
     tooMany: 'Demasiadas solicitudes. Por favor llámenos.',
+    notVerified: 'No pudimos comprobar que no es un robot. Inténtelo de nuevo o llámenos.',
+    privacy: 'Cómo usamos sus datos: política de privacidad',
   },
   lead: { title: 'Preguntar por esta pieza', message: 'Su pregunta (compatibilidad, VIN, envío…)', submit: 'Enviar', ok: '¡Gracias! Le responderemos pronto.' },
-  footer: { hours: 'Horario', address: 'Dirección', rights: 'Todos los derechos reservados.' },
+  footer: { hours: 'Horario', address: 'Dirección', rights: 'Todos los derechos reservados.', privacy: 'Política de privacidad' },
 }
 
 const ru: Dictionary = {
@@ -121,13 +125,15 @@ const ru: Dictionary = {
       'Я согласен получать SMS от Mila Auto о моей заявке. Может взиматься плата оператора. Ответьте STOP для отписки, HELP для помощи. Согласие не является условием покупки.',
     error: 'Проверьте отмеченные поля.',
     tooMany: 'Слишком много запросов. Пожалуйста, позвоните нам.',
+    notVerified: 'Не удалось проверить, что вы не робот. Попробуйте ещё раз или позвоните нам.',
+    privacy: 'Как мы используем ваши данные: политика конфиденциальности',
   },
   lead: { title: 'Спросить об этой детали', message: 'Ваш вопрос (совместимость, VIN, доставка…)', submit: 'Отправить', ok: 'Спасибо! Мы скоро ответим.' },
-  footer: { hours: 'Часы работы', address: 'Адрес', rights: 'Все права защищены.' },
+  footer: { hours: 'Часы работы', address: 'Адрес', rights: 'Все права защищены.', privacy: 'Политика конфиденциальности' },
 }
 
 export const dictionaries: Record<Locale, Dictionary> = { en, es, ru }
-export const getDictionary = (locale: Locale) => dictionaries[locale]
+export const getDictionary = (locale: Locale) => dictionaries[locale] ?? dictionaries.en
 
 /** Serializable subset passed to client components (no functions). */
 export type FormDict = Pick<Dictionary, 'form' | 'lead'>

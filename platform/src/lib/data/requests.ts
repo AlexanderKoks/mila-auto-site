@@ -14,6 +14,8 @@ export async function createLead(data: {
   message?: string
 } & Consent) {
   const payload = await payloadClient()
+  // The id comes from a hidden form field: only a part that is on the site counts
+  if (data.part && !(await payload.find({ collection: 'parts', where: { id: { equals: data.part } }, limit: 1, depth: 0, overrideAccess: false })).docs.length) return null
   return payload.create({
     collection: 'leads',
     overrideAccess: true,

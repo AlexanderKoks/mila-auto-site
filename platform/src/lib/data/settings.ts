@@ -11,6 +11,14 @@ export const getSettings = cache(async (locale: Locale) => {
 
 const CLOSED: Record<Locale, string> = { en: 'Closed', es: 'Cerrado', ru: 'Выходной' }
 
+/** The admin keeps the days in English ("Mon–Fri"); ES and RU get their own names. */
+const DAYS: Record<Exclude<Locale, 'en'>, Record<string, string>> = {
+  es: { Mon: 'Lun', Tue: 'Mar', Wed: 'Mié', Thu: 'Jue', Fri: 'Vie', Sat: 'Sáb', Sun: 'Dom' },
+  ru: { Mon: 'Пн', Tue: 'Вт', Wed: 'Ср', Thu: 'Чт', Fri: 'Пт', Sat: 'Сб', Sun: 'Вс' },
+}
+export const dayNames = (v: string, locale: Locale) =>
+  locale === 'en' ? v : v.replace(/\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*/g, (m, d: string) => DAYS[locale]?.[d] ?? m)
+
 /** "13:30" -> "1:30 pm" in English; other languages keep 24-hour time. */
 const clock = (v: string | null | undefined, locale: Locale) => {
   const m = /^(\d{1,2}):(\d{2})$/.exec(String(v ?? '').trim())
@@ -31,7 +39,7 @@ export const getContacts = cache(async (locale: Locale) => {
   const digits = phone.replace(/\D/g, '')
   const hours =
     live && s.hours?.length
-      ? s.hours.map((x) => ({ d: x.days, h: x.closed ? CLOSED[locale] : `${clock(x.open, locale)} – ${clock(x.close, locale)}` }))
+      ? s.hours.map((x) => ({ d: dayNames(x.days, locale), h: x.closed ? CLOSED[locale] : `${clock(x.open, locale)} – ${clock(x.close, locale)}` }))
       : getHomeDict(locale).hours
   return { live, phone, tel: live && digits.length >= 10 ? `tel:+1${digits.slice(-10)}` : null, hours }
 })

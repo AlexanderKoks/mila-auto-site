@@ -1,14 +1,16 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { localePath, type Locale } from '@/i18n/config'
+import { notFound } from 'next/navigation'
+import { isLocale, localePath, type Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/dictionaries'
 import { getServicesDict } from '@/i18n/services'
 import { listServices } from '@/lib/data/services'
-import { getContacts } from '@/lib/data/settings'
+import { getContacts, getSettings } from '@/lib/data/settings'
 import { CallButton } from '@/components/CallButton'
 import { Header } from '@/components/Header'
 import { Crumbs } from '@/components/Crumbs'
 import { serviceTime } from '@/components/ServiceCard'
+import { termsFrom } from '@/lib/terms'
 
 const CATS = ['maintenance', 'repair', 'body'] as const
 type Cat = (typeof CATS)[number]
@@ -22,12 +24,18 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
 
 export default async function ServicesPage({ params, searchParams }: P) {
   const { locale } = await params
+  if (!isLocale(locale)) notFound() // an address like /file.php lands here with locale "file.php"
   const c = await getContacts(locale)
   const { cat: rawCat } = await searchParams
   const cat = CATS.includes(rawCat as Cat) ? (rawCat as Cat) : null
   const t = getDictionary(locale)
   const d = getServicesDict(locale)
-  const all = await listServices(locale)
+  const [all, settings] = await Promise.all([listServices(locale), getSettings(locale)])
+  const terms = termsFrom(settings, locale)
+  const badges = [d.badges[0], d.badges[1], terms.warrantyBadge].filter((b): b is string => Boolean(b))
+  const prices = d.prices
+    .map((p, i) => (i === 2 ? { t: p.t, d: terms.warrantyCard, ph: terms.warrantyIsPlaceholder && 'ph' in p ? p.ph : undefined } : { t: p.t, d: p.d, ph: undefined }))
+    .filter((p) => p.d)
   const shown = cat ? all.filter((s) => (s.category ?? 'repair') === cat) : all
   const base = localePath(locale, '/services')
   const tabs: { key: Cat | null; label: string; n: number }[] = [
@@ -48,10 +56,10 @@ export default async function ServicesPage({ params, searchParams }: P) {
                 <p className="lead">{d.lead}</p>
               </div>
               <ul className="badges">
-                {d.badges.map((b, i) => (
+                {badges.map((b, i) => (
                   <li key={b}>
                     <span>{b}</span>
-                    {i === 2 && <em>{d.placeholder}</em>}
+                    {i === 2 && terms.warrantyIsPlaceholder && <em>{d.placeholder}</em>}
                   </li>
                 ))}
               </ul>
@@ -77,6 +85,7 @@ export default async function ServicesPage({ params, searchParams }: P) {
                   const i = all.indexOf(s)
                   const href = localePath(locale, `/services/${s.slug}`)
                   const priced = s.priceFrom != null
+                  const time = serviceTime(s, t.services.minutes, d.afterInspection)
                   return (
                     <li key={s.id}>
                       <span className="num">{String(i + 1).padStart(2, '0')}</span>
@@ -99,8 +108,12 @@ export default async function ServicesPage({ params, searchParams }: P) {
                         )}
                       </div>
                       <div className="time">
-                        <b>{d.time}</b>
-                        <span>{serviceTime(s, t.services.minutes, d.afterInspection)}</span>
+                        {time && (
+                          <>
+                            <b>{d.time}</b>
+                            <span>{time}</span>
+                          </>
+                        )}
                       </div>
                       <div className="buy">
                         <span className={priced ? 'price' : 'price q'}>{priced ? `${t.services.from} $${s.priceFrom}` : t.services.quote}</span>
@@ -129,12 +142,12 @@ export default async function ServicesPage({ params, searchParams }: P) {
             <div className="kicker">{d.pricesKicker}</div>
             <h2>{d.pricesTitle}</h2>
             <div className="grid g3">
-              {d.prices.map((p, i) => (
+              {prices.map((p, i) => (
                 <div key={p.t} className="card">
                   <span className="num">{String(i + 1).padStart(2, '0')}</span>
                   <h3>{p.t}</h3>
                   <p className="mute">{p.d}</p>
-                  {'ph' in p && p.ph && <em className="ph-note">{p.ph}</em>}
+                  {p.ph && <em className="ph-note">{p.ph}</em>}
                 </div>
               ))}
             </div>
