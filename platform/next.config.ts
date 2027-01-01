@@ -30,11 +30,11 @@ const nextConfig: NextConfig = {
     }))
   },
   async headers() {
-    const pilot = (process.env.SITE_STAGE ?? 'pilot') === 'pilot'
+    const closed = process.env.SITE_STAGE !== 'production' // pilot and test sites stay out of search
     return [
       {
         source: '/:path*',
-        headers: pilot ? [...securityHeaders, { key: 'X-Robots-Tag', value: 'noindex, nofollow' }] : securityHeaders,
+        headers: closed ? [...securityHeaders, { key: 'X-Robots-Tag', value: 'noindex, nofollow' }] : securityHeaders,
       },
     ]
   },
