@@ -3,7 +3,7 @@ on:
   pull_request:
     paths: ['platform/**']
   push:
-    branches: [main]
+    branches: [main, staging, 'claude/staging-*'] # the last one: a combined branch is checked before it goes to staging
     paths: ['platform/**']
 jobs:
   check:
