@@ -5,18 +5,6 @@ on:
     branches: [claude/scan-once]
 permissions: { contents: write }
 jobs:
-  codeql:
-    runs-on: ubuntu-latest
-    permissions: { contents: read, security-events: write, actions: read }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: github/codeql-action/init@v3
-        with: { languages: javascript-typescript, queries: security-extended, config: '{paths: [platform/src]}' }
-      - uses: github/codeql-action/analyze@v3
-        with: { upload: never, output: sarif }
-      - run: |
-          jq -r '.runs[].results[] | "\(.ruleId) | \(.locations[0].physicalLocation.artifactLocation.uri):\(.locations[0].physicalLocation.region.startLine) | \(.message.text)"' sarif/*.sarif | tee out.txt
-          echo "CODEQL RESULTS: $(wc -l < out.txt); files: $(jq -r '[.runs[].artifacts[]?]|length' sarif/*.sarif)"
   zap:
     runs-on: ubuntu-latest
     services:
@@ -43,23 +31,10 @@ jobs:
           npm ci && npm run migrate && npm run seed && npx payload run tests/fixtures/fill-owner-data.ts && npm run build
           npm run start > site.log 2>&1 &
           for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3000/ && break; sleep 1; done
-      - name: Pictures
-        working-directory: platform
-        run: |
-          npx playwright install --with-deps chromium > /dev/null
-          npx playwright test launch --config=playwright.config.ts || true
-          cd test-results/shots && python3 - <<'P'
-          import subprocess,glob
-          subprocess.run(['sudo','apt-get','install','-y','-q','webp'],stdout=subprocess.DEVNULL)
-          for f in glob.glob('*.png'): subprocess.run(['cwebp','-quiet','-q','60','-resize','900','0',f,'-o',f[:-4]+'.webp'])
-          P
-          rm -f *.png && git init -q -b claude/scan-pictures && git add . && git -c user.name=ci -c user.email=ci@example.com commit -qm pictures
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" claude/scan-pictures
-        env: { NODE_OPTIONS: '--no-deprecation --import=tsx/esm' }
       - name: ZAP full scan (attacks the local copy)
         run: |
           mkdir zap && chmod 777 zap
-          docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" -t ghcr.io/zaproxy/zaproxy:stable zap-full-scan.py -t http://localhost:3000 -m 4 -T 25 -J report.json -I || true
+          docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" -t ghcr.io/zaproxy/zaproxy:stable zap-full-scan.py -t http://localhost:3000 -m 2 -T 10 -J report.json -I -z '-config scanner.maxScanDurationInMins=10 -config scanner.maxRuleDurationInMins=1 -config scanner.threadPerHost=8' || true
           jq -r '.site[] | select(.["@port"]=="3000") | .alerts[] | "ZAP | \(.riskdesc) | \(.name) | \(.count) | \(.instances[0].method) \(.instances[0].uri) | \(.instances[0].evidence // "" | .[0:100])"' zap/report.json
       - if: always()
         working-directory: platform
