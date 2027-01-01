@@ -55,7 +55,7 @@ CI: `.github/workflows/platform-ci.yml`, two jobs:
 
 Vercel builds production from `main`: a merge to `main` goes live. Every build runs `build:deploy`: migrations → seed → build.
 
-Preview builds of other branches are off (Settings → Build and Deployment → Ignored Build Step → *Only build production*):
+Preview builds of other branches are off (`ignoreCommand` in `vercel.json`, it wins over Settings → Build and Deployment → Ignored Build Step):
 Preview and Production share `DATABASE_URL` and `S3_*`, so a migration from a branch would change the live database before the merge.
 Turn them back on only together with a separate database and storage for Preview.
 
@@ -82,7 +82,7 @@ so only two accounts are needed: Supabase and Vercel. In production, photos can 
   - `SITE_URL=https://<project>.vercel.app` (the address is known after the first deploy; change it and Redeploy)
   - `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` (first sign-in to `/admin`, then change the password)
 - Production Branch: `main` (Settings → Environments → Production → Branch Tracking).
-- Ignored Build Step: *Only build production* (for the reason, see "Deploy").
+- Preview builds are already off in `vercel.json` (for the reason, see "Deploy").
 
 **3.** Open `https://<project>.vercel.app` and `/admin`.
 
