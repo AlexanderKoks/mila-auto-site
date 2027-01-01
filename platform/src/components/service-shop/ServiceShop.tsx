@@ -7,7 +7,7 @@ import { CallButton } from '../CallButton'
 import { buildGraph, hashOf, isPoint, kidsOf, nodeFromHash, parentOf, POINT_SERVICE, SYMPTOMS, trail, type NodeId } from './nodes'
 import type { Inset, Pin, Shop } from './scene'
 
-export type ShopService = { title: string; summary: string; price: string; time: string; includes: string[]; signs: string[]; href: string }
+export type ShopService = { title: string; summary: string; price: string; time: string | null; includes: string[]; signs: string[]; href: string }
 type Props = {
   /** Published services by slug */
   services: Record<string, ShopService>
@@ -242,10 +242,12 @@ export function ServiceShop({ services, t, labels, contacts }: Props) {
                 <dt>{labels.price}</dt>
                 <dd>{s.price}</dd>
               </div>
-              <div>
-                <dt>{labels.time}</dt>
-                <dd>{s.time}</dd>
-              </div>
+              {s.time && (
+                <div>
+                  <dt>{labels.time}</dt>
+                  <dd>{s.time}</dd>
+                </div>
+              )}
             </dl>
             <CallButton c={contacts} label={labels.call} />
             {s.includes.length > 0 && (
