@@ -1,4 +1,5 @@
 import type { Field } from 'payload'
+import { staffFieldOnly } from '../access/roles'
 
 /** One check: label shown when missing, and whether the document passes it. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- documents of different collections
@@ -48,6 +49,7 @@ export const readinessFields = (checks: Check[]): Field[] => [
     label: 'Ready %',
     type: 'number',
     virtual: true,
+    access: { read: staffFieldOnly },
     admin: { readOnly: true, position: 'sidebar', description: 'How complete this record is. Saved records only.' },
     hooks: { afterRead: [({ data }) => readiness(checks, data ?? {}).score] },
   },
@@ -55,6 +57,7 @@ export const readinessFields = (checks: Check[]): Field[] => [
     name: 'missing',
     type: 'text',
     virtual: true,
+    access: { read: staffFieldOnly },
     admin: { readOnly: true, position: 'sidebar' },
     hooks: { afterRead: [({ data }) => readiness(checks, data ?? {}).missing.join(', ') || 'Nothing, all set'] },
   },

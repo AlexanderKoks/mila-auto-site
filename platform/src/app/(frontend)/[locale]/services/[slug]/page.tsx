@@ -2,16 +2,18 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { RichText } from '@payloadcms/richtext-lexical/react'
-import { localePath, type Locale } from '@/i18n/config'
+import { isLocale, localePath, type Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/dictionaries'
 import { getServicesDict } from '@/i18n/services'
 import { getService, listServices } from '@/lib/data/services'
 import type { Media } from '@/payload-types'
-import { getContacts } from '@/lib/data/settings'
+import { getContacts, getSettings } from '@/lib/data/settings'
 import { CallButton } from '@/components/CallButton'
 import { Header } from '@/components/Header'
 import { Crumbs } from '@/components/Crumbs'
 import { ServiceCard, serviceTime } from '@/components/ServiceCard'
+import { isLive, withoutNotes } from '@/lib/live'
+import { termsFrom } from '@/lib/terms'
 
 type P = { params: Promise<{ locale: Locale; slug: string }> }
 
@@ -24,17 +26,19 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
 
 export default async function ServicePage({ params }: P) {
   const { locale, slug } = await params
+  if (!isLocale(locale)) notFound() // an address like /file.php lands here with locale "file.php"
   const c = await getContacts(locale)
   const t = getDictionary(locale)
   const d = getServicesDict(locale)
-  const [s, all] = await Promise.all([getService(slug, locale), listServices(locale)])
+  const [s, all, settings] = await Promise.all([getService(slug, locale), listServices(locale), getSettings(locale)])
+  const terms = termsFrom(settings, locale)
   if (!s) notFound()
   const idx = all.findIndex((x) => x.id === s.id)
   const price = s.priceFrom != null ? `$${s.priceFrom}` : null
   const priceText = price ? `${t.services.from} ${price}` : t.services.quote
   const time = serviceTime(s, t.services.minutes, d.afterInspection)
   const img = typeof s.image === 'object' && s.image ? (s.image as Media) : null
-  const faq = s.faq?.length ? s.faq.map((f) => ({ q: f.q, a: f.a })) : d.faq
+  const faq = s.faq?.length ? s.faq.map((f) => ({ q: f.q, a: withoutNotes(f.a) })) : terms.faq
   const related = all.filter((x) => x.id !== s.id).slice(0, 3)
   const cat = d.cats[s.category ?? 'repair']
   return (
@@ -43,7 +47,7 @@ export default async function ServicePage({ params }: P) {
       <Crumbs locale={locale} t={t} items={[{ label: t.nav.services, href: '/services' }, { label: s.title ?? slug }]} />
       <main id="main">
         <section className="sd-top">
-          <div className="wrap sd-hero">
+          <div className={img?.url || !isLive ? 'wrap sd-hero' : 'wrap'}>
             <div>
               <div className="kicker">
                 {d.service} {String(idx + 1).padStart(2, '0')} · {cat}
@@ -55,14 +59,18 @@ export default async function ServicePage({ params }: P) {
                   <dt>{d.price}</dt>
                   <dd>{priceText}</dd>
                 </div>
-                <div>
-                  <dt>{d.time}</dt>
-                  <dd>{time}</dd>
-                </div>
-                <div>
-                  <dt>{d.warranty}</dt>
-                  <dd>{d.warrantyShort}</dd>
-                </div>
+                {time && (
+                  <div>
+                    <dt>{d.time}</dt>
+                    <dd>{time}</dd>
+                  </div>
+                )}
+                {terms.warrantyShort && (
+                  <div>
+                    <dt>{d.warranty}</dt>
+                    <dd>{terms.warrantyShort}</dd>
+                  </div>
+                )}
               </dl>
               <div className="btn-row">
                 <CallButton c={c} label={d.call} />
@@ -70,7 +78,7 @@ export default async function ServicePage({ params }: P) {
             </div>
             {img?.url ? (
               <img className="sd-photo" src={img.url} alt={img.alt ?? s.title ?? ''} width={img.width ?? 800} height={img.height ?? 1000} />
-            ) : (
+            ) : isLive ? null : (
               <div className="photo-slot">
                 <span>{d.photo}</span>
               </div>
@@ -140,14 +148,18 @@ export default async function ServicePage({ params }: P) {
               <div className="kicker">{s.title}</div>
               <div className="big">{priceText}</div>
               <ul className="specs">
-                <li>
-                  <span>{d.time}</span>
-                  <span>{time}</span>
-                </li>
-                <li>
-                  <span>{d.warranty}</span>
-                  <span>{d.warrantyLong}</span>
-                </li>
+                {time && (
+                  <li>
+                    <span>{d.time}</span>
+                    <span>{time}</span>
+                  </li>
+                )}
+                {terms.warrantyText && (
+                  <li>
+                    <span>{d.warranty}</span>
+                    <span>{terms.warrantyText}</span>
+                  </li>
+                )}
               </ul>
               <CallButton c={c} label={d.call} />
               <p className="small">{d.note}</p>

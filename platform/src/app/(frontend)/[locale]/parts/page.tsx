@@ -1,8 +1,11 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { localePath, type Locale } from '@/i18n/config'
+import { notFound } from 'next/navigation'
+import { isLocale, localePath, type Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/dictionaries'
+import { isLive } from '@/lib/live'
 import { getPartsDict } from '@/i18n/parts'
+import { getSettings } from '@/lib/data/settings'
 import { getPartFacets, searchParts, type PartSort } from '@/lib/data/parts'
 import { PART_CATEGORIES } from '@/collections/Parts'
 import { Header } from '@/components/Header'
@@ -18,7 +21,8 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   return { title: getDictionary(locale).parts.title, alternates: { canonical: localePath(locale, '/parts') } }
 }
 
-const clean = (v?: string) => (v ? v.slice(0, 80).trim() || undefined : undefined)
+/** ?q=a&q=b arrives as a list: take the first. NUL is not valid in Postgres text. */
+const clean = (v?: string | string[]) => (Array.isArray(v) ? v[0] : v)?.replace(/\0/g, '').slice(0, 80).trim() || undefined
 const money = (v?: string) => {
   const n = Number(v)
   return v && Number.isFinite(n) && n >= 0 ? Math.round(n) : undefined
@@ -29,6 +33,7 @@ const THIS_YEAR = new Date().getFullYear() + 1
 
 export default async function PartsPage({ params, searchParams }: P) {
   const { locale } = await params
+  if (!isLocale(locale)) notFound() // an address like /file.php lands here with locale "file.php"
   const sp = await searchParams
   const t = getDictionary(locale)
   const d = getPartsDict(locale)
@@ -44,9 +49,9 @@ export default async function PartsPage({ params, searchParams }: P) {
     priceMin: money(sp.min),
     priceMax: money(sp.max),
     sort: SORTS.includes(sp.sort as PartSort) ? (sp.sort as PartSort) : 'new',
-    page: Math.max(1, Number(sp.page) || 1),
+    page: Math.min(1000, Math.max(1, Math.floor(Number(sp.page)) || 1)),
   }
-  const [res, facets] = await Promise.all([searchParts(locale, filters), getPartFacets()])
+  const [res, facets, settings] = await Promise.all([searchParts(locale, filters), getPartFacets(), getSettings(locale)])
   const models = facets.makes.find((f) => f.make === filters.make)?.models ?? facets.makes.flatMap((f) => f.models)
   const base = localePath(locale, '/parts')
 
@@ -84,7 +89,13 @@ export default async function PartsPage({ params, searchParams }: P) {
                 <h1>{t.parts.title}</h1>
                 <p className="lead">{d.lead}</p>
               </div>
-              <span className="more-link">{d.ebayStore} ↗</span>
+              {settings.ebayStoreUrl ? (
+                <a className="more-link" href={settings.ebayStoreUrl} target="_blank" rel="noopener noreferrer">
+                  {d.ebayStore} ↗
+                </a>
+              ) : (
+                !isLive && <span className="more-link">{d.ebayStore} ↗</span>
+              )}
             </div>
             <form method="get" action={base} role="search">
               <AutoSubmit />

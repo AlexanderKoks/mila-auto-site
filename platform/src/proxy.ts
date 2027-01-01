@@ -11,6 +11,11 @@ const PREFIXED = ['es', 'ru']
  */
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl
+  try {
+    decodeURIComponent(pathname)
+  } catch {
+    return new NextResponse('Bad request', { status: 400 }) // a broken address like /parts/%E0%A4%A, not a server error
+  }
   const first = pathname.split('/')[1]
 
   if (first === 'en') {

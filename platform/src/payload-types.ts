@@ -1114,7 +1114,7 @@ export interface Setting {
   contactsConfirmed?: boolean | null;
   businessName?: string | null;
   /**
-   * Public phone. NOT CONFIRMED yet: (469) 587-7645 or (214) 430-1648. The site shows a placeholder until the owner confirms.
+   * Public phone. The site shows a placeholder until "Show real contacts" is on.
    */
   phone?: string | null;
   email?: string | null;
@@ -1143,14 +1143,49 @@ export interface Setting {
       }[]
     | null;
   social?: {
+    /**
+     * Full https:// links. Filled ones show in the footer
+     */
     instagram?: string | null;
     youtube?: string | null;
     facebook?: string | null;
     /**
-     * Google Business Profile link
+     * Google Business Profile link. Also opens from "Read all on Google" in the reviews
      */
     google?: string | null;
   };
+  /**
+   * Service pages, next to price and time
+   */
+  warrantyShort?: string | null;
+  /**
+   * Services page and the side box of each service
+   */
+  warrantyText?: string | null;
+  /**
+   * Part pages
+   */
+  shippingText?: string | null;
+  /**
+   * Part pages. Keep it the same as the eBay return policy
+   */
+  returnsText?: string | null;
+  /**
+   * Footer and parts catalog. Empty = no link
+   */
+  ebayStoreUrl?: string | null;
+  /**
+   * Say here whether the diagnostic fee is credited toward the repair
+   */
+  faqCost?: string | null;
+  /**
+   * Say here whether walk-ins are welcome
+   */
+  faqAppointment?: string | null;
+  /**
+   * Languages the team really speaks
+   */
+  faqLanguages?: string | null;
   bookingMaxPerTime?: number | null;
   bookingNoticeHours?: number | null;
   bookingDaysAhead?: number | null;
@@ -1316,6 +1351,14 @@ export interface SettingsSelect<T extends boolean = true> {
         facebook?: T;
         google?: T;
       };
+  warrantyShort?: T;
+  warrantyText?: T;
+  shippingText?: T;
+  returnsText?: T;
+  ebayStoreUrl?: T;
+  faqCost?: T;
+  faqAppointment?: T;
+  faqLanguages?: T;
   bookingMaxPerTime?: T;
   bookingNoticeHours?: T;
   bookingDaysAhead?: T;

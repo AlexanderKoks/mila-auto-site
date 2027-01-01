@@ -14,7 +14,7 @@ Everything in this repo is in English: docs, code, comments, commits and PRs. Th
 ```bash
 npm run typecheck && npm run lint
 npm run migrate && npm run test:int && npm run build   # needs a local Postgres
-npm run test:e2e                                       # not in CI: run it when pages, forms or the admin change
+npm run test:e2e && npm run test:security              # also in CI (job `site`, production mode)
 ```
 Run `dev`, tests and `migrate` only with a local `DATABASE_URL`. Check the host first, never print the value:
 `dev` can push schema changes, and tests create records, change booking settings and add a test admin.
@@ -37,4 +37,4 @@ Run `dev`, tests and `migrate` only with a local `DATABASE_URL`. Check the host 
 - Print, log or paste values from `.env` or Vercel. Names only.
 - Edit live data with SQL or scripts. Use `/admin`, or `import:parts` with a dry run first.
 - Hardcode domains, keys or ids: they go in `src/lib/env.ts`.
-- Publish unconfirmed facts (prices, warranty, reviews) as real. The open list is in `src/components/admin/Attention.tsx`.
+- Publish unconfirmed facts (prices, warranty, reviews) as real. The open list is in `src/lib/launch.ts` and on the admin start screen.

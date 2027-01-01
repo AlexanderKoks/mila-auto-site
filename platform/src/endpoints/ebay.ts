@@ -73,7 +73,9 @@ export const ebayPhotoEndpoint: Endpoint = {
     if (!/^\d+$/.test(id)) return new Response('Not found', { status: 404 })
     const doc = await req.payload.findByID({ collection: 'media', id, depth: 0, disableErrors: true, req }).catch(() => null)
     if (!doc?.url) return new Response('Not found', { status: 404 })
-    const src = await fetch(new URL(doc.url, env.SITE_URL))
+    const url = new URL(doc.url, env.SITE_URL)
+    if (url.origin !== new URL(env.SITE_URL).origin) return new Response('Not found', { status: 404 }) // our own files only
+    const src = await fetch(url)
     if (!src.ok) return new Response('Not found', { status: 404 })
     const jpeg = await sharp(Buffer.from(await src.arrayBuffer()))
       .rotate()

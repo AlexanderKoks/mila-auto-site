@@ -4,12 +4,19 @@ import type { Dictionary } from '@/i18n/dictionaries'
 import { getHomeDict } from '@/i18n/home'
 import { getContacts } from '@/lib/data/settings'
 import { LEGAL_NAME } from '@/lib/company'
+import { isLive } from '@/lib/live'
 import type { Setting } from '@/payload-types'
 
 export async function Footer({ t, s, locale }: { t: Dictionary; s: Setting; locale: Locale }) {
   const c = await getContacts(locale)
   const a = s.address
   const h = getHomeDict(locale)
+  const social = [
+    ['Instagram', s.social?.instagram],
+    ['Facebook', s.social?.facebook],
+    ['YouTube', s.social?.youtube],
+    ['Google Maps', s.social?.google],
+  ].filter((x): x is [string, string] => Boolean(x[1]))
   return (
     <footer className="footer">
       <div className="wrap cols">
@@ -32,7 +39,13 @@ export async function Footer({ t, s, locale }: { t: Dictionary; s: Setting; loca
         <div>
           <h3>{t.nav.parts}</h3>
           <Link href={localePath(locale, '/parts')}>{h.catalog}</Link>
-          <span>{h.ebayStore} ↗</span>
+          {s.ebayStoreUrl ? (
+            <a href={s.ebayStoreUrl} target="_blank" rel="noopener noreferrer">
+              {h.ebayStore} ↗<span className="sr-only"> {t.nav.newTab}</span>
+            </a>
+          ) : (
+            !isLive && <span>{h.ebayStore} ↗</span>
+          )}
           <Link href={localePath(locale, '/parts')}>{h.askPart}</Link>
         </div>
         <div>
@@ -46,10 +59,15 @@ export async function Footer({ t, s, locale }: { t: Dictionary; s: Setting; loca
             <br />
             {c.hours.map((x) => `${x.d} ${x.h}`).join(' · ')}
           </p>
+          {social.map(([name, url]) => (
+            <a key={name} href={url} target="_blank" rel="noopener noreferrer">
+              {name} ↗<span className="sr-only"> {t.nav.newTab}</span>
+            </a>
+          ))}
         </div>
       </div>
       <div className="wrap legal">
-        © {new Date().getFullYear()} {LEGAL_NAME}. {t.footer.rights}
+        © {new Date().getFullYear()} {LEGAL_NAME}. {t.footer.rights} <Link href={localePath(locale, '/privacy')}>{t.footer.privacy}</Link>
       </div>
     </footer>
   )

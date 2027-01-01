@@ -28,6 +28,12 @@ const bookingDay = (name: string, label: string, times: string, maxCars: number)
   ],
 })
 
+/** Localized text that replaces a built-in one. Empty = the built-in text; its [brackets] are hidden on the live site. */
+const term = (name: string, label: string, placeholder: string, description: string, type: 'text' | 'textarea' = 'text'): Field =>
+  ({ name, label, type, localized: true, maxLength: type === 'text' ? 120 : 600, admin: { placeholder, description } }) as Field
+
+const httpsUrl = (v: string | null | undefined) => !v || /^https:\/\/[^\s]+$/.test(v) || 'Use a full https:// address, or leave empty'
+
 /** Business facts shown site-wide. Placeholders until confirmed by the owner. */
 export const Settings: GlobalConfig = {
   slug: 'settings',
@@ -60,7 +66,7 @@ export const Settings: GlobalConfig = {
               type: 'text',
               admin: {
                 description:
-                  'Public phone. NOT CONFIRMED yet: (469) 587-7645 or (214) 430-1648. The site shows a placeholder until the owner confirms.',
+                  'Public phone. The site shows a placeholder until "Show real contacts" is on.',
               },
             },
             { name: 'email', type: 'email' },
@@ -93,16 +99,32 @@ export const Settings: GlobalConfig = {
               name: 'social',
               type: 'group',
               fields: [
-                { name: 'instagram', type: 'text' },
-                { name: 'youtube', type: 'text' },
-                { name: 'facebook', type: 'text' },
+                { name: 'instagram', type: 'text', validate: httpsUrl, admin: { description: 'Full https:// links. Filled ones show in the footer' } },
+                { name: 'youtube', type: 'text', validate: httpsUrl },
+                { name: 'facebook', type: 'text', validate: httpsUrl },
                 {
                   name: 'google',
                   type: 'text',
-                  admin: { description: 'Google Business Profile link' },
+                  validate: httpsUrl,
+                  admin: { description: 'Google Business Profile link. Also opens from "Read all on Google" in the reviews' },
                 },
               ],
             },
+          ],
+        },
+        {
+          label: 'Terms & answers',
+          description:
+            'Warranty, shipping, returns and common answers. Fill in only what the owner confirmed. Switch the language at the top for ES and RU; an empty ES/RU field shows the English text.',
+          fields: [
+            term('warrantyShort', 'Warranty, short', '12 mo', 'Service pages, next to price and time'),
+            term('warrantyText', 'Warranty, full', '12 months / 12,000 miles on parts and labor', 'Services page and the side box of each service'),
+            term('shippingText', 'Parts shipping', 'USPS or UPS, 1–2 business days', 'Part pages'),
+            term('returnsText', 'Parts returns', '30 days, buyer pays return shipping', 'Part pages. Keep it the same as the eBay return policy'),
+            { name: 'ebayStoreUrl', label: 'eBay store link', type: 'text', validate: httpsUrl, admin: { description: 'Footer and parts catalog. Empty = no link' } },
+            term('faqCost', 'Answer: How much does it cost?', 'The "from" price covers most cars…', 'Say here whether the diagnostic fee is credited toward the repair', 'textarea'),
+            term('faqAppointment', 'Answer: Do I need an appointment?', 'Call first and we will tell you when to bring the car in.', 'Say here whether walk-ins are welcome', 'textarea'),
+            term('faqLanguages', 'Answer: Can you explain in Spanish or Russian?', 'Yes. Tell us your language when you call.', 'Languages the team really speaks', 'textarea'),
           ],
         },
         {
@@ -156,8 +178,7 @@ export const Settings: GlobalConfig = {
               label: 'Cars for sale link',
               type: 'text',
               defaultValue: 'https://milaautogroup.com',
-              validate: (v: string | null | undefined) =>
-                !v || /^https:\/\/[^\s]+$/.test(v) || 'Use a full https:// address, or leave empty',
+              validate: httpsUrl,
               admin: {
                 description:
                   'Car sales are not on this site. The "Cars for sale" link in the menu and footer opens this address in a new tab (dealer site, CarGurus…). Empty = link hidden',

@@ -14,7 +14,9 @@ All site content and data are in English; ES/RU are translations (Payload locali
 | `src/access/roles.ts` | roles: owner, admin, parts-editor, service-advisor, content-editor |
 | `src/lib/env.ts` | **all configuration**: environment variables are validated at startup |
 | `src/lib/data/*` | the only data access layer for pages |
-| `src/lib/email.ts`, `sms.ts`, `security.ts` | email/SMS providers and form protection behind one interface |
+| `src/lib/email.ts`, `payload-email.ts`, `sms.ts`, `security.ts` | email (site and admin), SMS providers and form protection behind one interface |
+| `src/lib/live.ts` | what the live site hides: anything still in [brackets] |
+| `src/lib/launch.ts` | "Before opening to customers" list on the admin start screen |
 | `src/app/(frontend)/[locale]/` | site: home, services, parts (search/filters), part page + question form |
 | `src/proxy.ts` | languages: EN without a prefix, `/es`, `/ru`; `/en/...` → 301 |
 | `src/migrations/` | database schema migrations (the only way to change the schema in production) |
@@ -40,11 +42,14 @@ and `test:int` and `test:e2e` create records, change booking rules and add a tes
 
 ```bash
 npm run typecheck && npm run lint
-npm run test:int              # access rules: only Ready/Listed are public, without internal fields
-npm run test:e2e              # languages, redirects, call buttons (needs a running site)
+npm run test:int              # access rules, staff roles, customer requests, email and password reset (email service is faked)
+npm run test:e2e              # languages, redirects, call buttons, request form, admin (needs a running site)
+npm run test:security         # attacks a running local site from outside: SQL and script injection, closed data, files, CSRF
 ```
 
-CI: `.github/workflows/platform-ci.yml` (typecheck, lint, migrate, int tests, build).
+CI: `.github/workflows/platform-ci.yml`, two jobs:
+- `check`: typecheck, lint, migrate, no schema change without a migration, int tests, build in pilot mode.
+- `site`: the site as customers will see it. Seeds a throwaway database, fills in sample owner data (`tests/fixtures/fill-owner-data.ts`), builds with `SITE_STAGE=production`, starts it and runs `test:security` and `test:e2e`. It fails if any [placeholder] is left. Page pictures are in the `site-pictures` artifact of the run.
 
 ## Deploy
 
@@ -170,9 +175,9 @@ Environment Variables (the copy for the site). They are not, and must never be, 
 |---|---|---|
 | Database password | Supabase → Project Settings → Database → **Reset database password** | `DATABASE_URL` in Vercel (new password in the string) → Redeploy. The old string stops working at once. |
 | S3 keys (photos) | Supabase → Storage → S3 → **New access key**, delete the old key (Revoke) | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` in Vercel → Redeploy |
-| `PAYLOAD_SECRET` | Generate a new string of 32+ characters | Vercel → Redeploy. Everyone signed in to `/admin` is signed out, no data is lost. |
+| `PAYLOAD_SECRET` | Generate a new string of 32+ characters | Vercel → Redeploy. Everyone signed in to `/admin` is signed out. The saved eBay connection is encrypted with it: connect eBay again in `/admin`. |
 | Admin password | `/admin` → top right corner → your profile → **Change password** | Nothing. `SEED_ADMIN_*` does not affect an existing user. |
-| Forgotten admin password | `/admin/forgot` does not work in the pilot (emails go to the log). A second admin changes the password in Users, or delete the user in Supabase → Table editor → `users` and Redeploy with new `SEED_ADMIN_*` | n/a |
+| Forgotten admin password | `/admin/forgot` sends a link once email is on (`EMAIL_PROVIDER=resend`). Without email: a second admin changes the password in Users, or delete the user in Supabase → Table editor → `users` and Redeploy with new `SEED_ADMIN_*` | n/a |
 | `SEED_ADMIN_EMAIL/PASSWORD` | After the first sign-in, **delete both variables** in Vercel | The seed skips creating the admin, and the password does not stay in the settings |
 | Account access | Supabase and Vercel → Account → turn on 2FA; when handing over to the company, add the owner and remove yourself | n/a |
 
@@ -183,10 +188,14 @@ Do not give staff the `admin` role: create them in `/admin` → Users with the r
 1. Supabase → Upgrade to Pro (same project, the data stays, backups turn on)
    or `pg_dump` → new database in the company account → new `DATABASE_URL`.
 2. Vercel → move the project to the company team on Pro.
-3. Domain → DNS to Vercel → `SITE_URL=https://<domain>`, `SITE_STAGE=production`.
-4. Email: domain in Resend, SPF/DKIM/DMARC → `EMAIL_PROVIDER=resend`, `NOTIFY_EMAIL`.
-5. Turnstile keys; SMS only after A2P 10DLC registration.
-6. Delete test requests, check backup and restore, run e2e on the live domain.
+3. Domain → DNS to Vercel → `SITE_URL=https://<domain>` → Redeploy.
+   Then on developer.ebay.com change the site address in the RuName accept URL and in the account deletion endpoint.
+4. Email: domain in Resend, SPF/DKIM/DMARC → `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM=Mila Auto <no-reply@<domain>>`, `NOTIFY_EMAIL`.
+   Check: send a request from a part page, and reset a password from `/admin/forgot`.
+5. Turnstile: both keys together, `TURNSTILE_SECRET_KEY` and `NEXT_PUBLIC_TURNSTILE_SITE_KEY`. SMS only after A2P 10DLC registration.
+6. Owner approves the privacy policy (`/privacy`, text in `src/i18n/privacy.ts`). It must match what the site does: update it when forms or providers change.
+7. Empty the "Before opening to customers" list in `/admin`, delete test requests, check backup and restore, run e2e on the live domain.
+8. Last: `SITE_STAGE=production` → Redeploy. The pilot banner and `noindex` go away, and everything still in [brackets] (years, warranty, reviews, shipping, returns, empty photo slots) is hidden. Example service prices are not in brackets: replace them first.
 
 Leaving Vercel/Supabase: `output: 'standalone'` + `Dockerfile` run on any Node host,
 the database is plain Postgres, files are any S3. The code does not change, only the environment variables.
@@ -203,7 +212,7 @@ the database is plain Postgres, files are any S3. The code does not change, only
 ## Known limits of the pilot
 
 - The car photo in the hero is a placeholder of unknown origin: replace it with your own before launch.
-- Unconfirmed facts (warranty, reviews, shipping and returns) are listed in `src/components/admin/Attention.tsx`; service prices in `src/seed/services.ts` are placeholders.
+- Unconfirmed facts are listed on the admin start screen, "Before opening to customers" (`src/lib/launch.ts`). All of them are entered in `/admin`: Company settings (contacts, Terms & answers, photos), Home page (facts, reviews), Services (prices, times, photos). Service prices in `src/seed/services.ts` are placeholders.
 - The rate limit is kept in process memory (weak on serverless); the main protection is Turnstile, turned on by its keys.
 - Customer accounts (Google/Apple) are phase 2, in a separate table, not through Payload Users.
 - Selling parts: for now a "Buy on eBay" button + a request form; cart and payment are still to be decided.

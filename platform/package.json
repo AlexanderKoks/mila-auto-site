@@ -16,6 +16,7 @@
     "test": "npm run test:int && npm run test:e2e",
     "test:e2e": "cross-env NODE_OPTIONS=\"--no-deprecation --import=tsx/esm\" playwright test --config=playwright.config.ts",
     "test:int": "cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts",
+    "test:security": "node tests/security/probe.mjs",
     "import:parts": "cross-env NODE_OPTIONS=--no-deprecation PAYLOAD_DB_PUSH=false payload run src/scripts/import-parts.ts --",
     "seed": "cross-env NODE_OPTIONS=--no-deprecation payload run src/seed/index.ts",
     "migrate": "cross-env NODE_OPTIONS=--no-deprecation payload migrate",
@@ -37,7 +38,7 @@
     "react": "19.2.9",
     "react-dom": "19.2.9",
     "server-only": "^0.0.1",
-    "sharp": "0.35.4",
+    "sharp": "0.35.6",
     "three": "0.187.0",
     "zod": "^4.6.7"
   },
