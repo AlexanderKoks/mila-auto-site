@@ -34,8 +34,10 @@ jobs:
       - name: ZAP full scan (attacks the local copy)
         run: |
           mkdir zap && chmod 777 zap
-          docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" -t ghcr.io/zaproxy/zaproxy:stable zap-full-scan.py -t http://localhost:3000 -m 2 -T 10 -J report.json -I -z '-config scanner.maxScanDurationInMins=10 -config scanner.maxRuleDurationInMins=1 -config scanner.threadPerHost=8' || true
+          docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" -t ghcr.io/zaproxy/zaproxy:stable zap-full-scan.py -t http://localhost:3000 -m 2 -T 10 -J report.json -I -z '-config scanner.maxScanDurationInMins=6 -config scanner.maxRuleDurationInMins=1 -config scanner.threadPerHost=8' || true
           jq -r '.site[] | select(.["@port"]=="3000") | .alerts[] | "ZAP | \(.riskdesc) | \(.name) | \(.count) | \(.instances[0].method) \(.instances[0].uri) | \(.instances[0].evidence // "" | .[0:100])"' zap/report.json
+          jq -r '.site[].alerts[] | select(.alert=="SQL Injection") | .instances[:12][] | "SQLI | \(.method) \(.uri) | param=\(.param) | attack=\(.attack) | \(.otherinfo // "" | gsub("\n";" ") | .[0:200])"' zap/report.json
+          echo "DATABASE ERRORS: $(docker logs $(docker ps -qf ancestor=postgres:16) 2>&1 | grep -c ' ERROR: ')"
       - if: always()
         working-directory: platform
         run: |
