@@ -43,7 +43,8 @@ await section('Security headers', async () => {
 await section('Private data is closed to visitors', async () => {
   for (const c of ['users', 'leads', 'bookings', 'booking-exceptions', 'vehicles', 'ebay-accounts', 'media', 'payload-preferences', 'payload-locked-documents', 'payload-migrations', 'parts/versions']) {
     const r = await get(`/api/${c}`)
-    check(`GET /api/${c}`, r.status >= 401 && r.status <= 404, `${r.status} ${r.body.slice(0, 120)}`)
+    check(`GET /api/${c}`, (r.status >= 401 && r.status <= 404) || r.status === 501, // 501 = Payload has no such address
+      `${r.status} ${r.body.slice(0, 120)}`)
   }
   for (const c of ['users', 'leads', 'bookings', 'booking-exceptions', 'vehicles', 'ebay-accounts', 'media', 'parts', 'services']) {
     const body = { email: 'probe@example.test', password: 'probe-password', roles: ['admin'], name: 'probe', phone: '2145550100', title: 'probe', sku: 'PROBE', partName: 'probe', alt: 'probe' }

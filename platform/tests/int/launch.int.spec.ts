@@ -53,7 +53,7 @@ describe('warranty, shipping and answers', () => {
       const t = termsFrom({}, locale, true)
       expect([t.warrantyShort, t.warrantyText, t.warrantyBadge, t.warrantyCard, t.shipping, t.returns]).toEqual(Array(6).fill(null))
       expect(t.faq).toHaveLength(4)
-      expect(JSON.stringify(t.faq)).not.toContain('[')
+      expect(t.faq.map((f) => f.a).join(' ')).not.toContain('[')
     }
   })
 
